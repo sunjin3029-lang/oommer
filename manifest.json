@@ -1,0 +1,9 @@
+{
+  "name": "수능 OMR 자동 채점봇",
+  "short_name": "OMR 채점봇",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f2ed",
+  "theme_color": "#d94668",
+  "description": "스포일러 방지 수능 OMR 자동 채점봇"
+}

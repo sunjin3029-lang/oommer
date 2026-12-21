@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>수능 OMR 자동 채점봇</title>
+  <style>
+    :root {
+      --bg-page: #f5f3ee;
+      --bg-card: #ffffff;
+      --bg-sub: #f8f6f2;
+      --navy: #192235;
+      --navy-hover: #26334d;
+      --rose: #b83b4d;
+      --rose-dark: #972b3b;
+      --rose-soft: #fdf2f4;
+      --rose-border: #e8bfc5;
+      --ink: #14171f;
+      --text-main: #1d2432;
+      --text-muted: #667085;
+      --border: #e4dfd7;
+      --green: #15803d;
+      --green-bg: #ecfdf3;
+      --green-border: #bbf7d0;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --gray-bg: #f1f5f9;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--navy);
+      color: #ffffff;
+      padding: 12px 16px;
+      box-shadow: 0 2px 10px rgba(25, 34, 53, 0.16);
+    }
+    .header-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--rose);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lock-pill {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fecdd3;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Main Container */
+    .app-main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 12px 148px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(25, 34, 53, 0.04);
+    }
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .muted {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    /* Inputs & Selects */
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-sub);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+      background: #ffffff;
+    }
+    .textarea {
+      resize: vertical;
+      min-height: 76px;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+    }
+    .btn-rose {
+      background: var(--rose);
+      color: #ffffff;
+    }
+    .btn-sub {
+      background: var(--bg-sub);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+    }
+    .btn-sm {
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+    .btn-block {
+      width: 100%;
+    }
+    .row-gap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .flex-1 {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Range Filter & Presets */
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .chip {
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-sub);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .chip.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    .chip.retry-chip {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border-color: var(--rose-border);
+    }
+    .range-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .range-num {
+      width: 68px;
+      text-align: center;
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--bg-sub);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    /* Spoiler Toggle Bar */
+    .toggle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #efece6;
+    }
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--rose);
+    }
+
+    /* Summary Result Card */
+    .summary-card {
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(25, 34, 53, 0.18);
+    }
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .summary-pct {
+      font-size: 28px;
+      font-weight: 800;
+      color: #4ade80;
+      line-height: 1.1;
+    }
+    .summary-stats {
+      display: flex;
+      gap: 8px;
+    }
+    .stat-box {
+      min-width: 52px;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .stat-box span {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+    .stat-box strong {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* CSAT OMR Sheet */
+    .omr-sheet {
+      background: #ffffff;
+      border: 1.5px solid var(--rose-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(184, 59, 77, 0.06);
+    }
+    .omr-header {
+      background: var(--rose-soft);
+      border-bottom: 1.5px solid var(--rose-border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .omr-header-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--rose-dark);
+      letter-spacing: 0.04em;
+    }
+    .omr-row {
+      padding: 10px 10px;
+      border-bottom: 1px solid #f2e4e6;
+      transition: background-color 0.15s ease;
+    }
+    .omr-row:last-child {
+      border-bottom: none;
+    }
+    .omr-row.res-o { background: var(--green-bg); }
+    .omr-row.res-x { background: var(--red-bg); }
+    .omr-row.res-p { background: var(--gray-bg); }
+
+    .omr-main-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .q-col {
+      width: 44px;
+      flex-shrink: 0;
+      text-align: center;
+      border-right: 1px solid #f0dfe2;
+      padding-right: 6px;
+    }
+    .q-num {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--rose-dark);
+      line-height: 1.1;
+    }
+    .q-type-btn {
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #f5eef0;
+      color: #7c4d55;
+    }
+    .q-type-btn.is-short {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .omr-input-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 5-choice OMR Oval Bubbles (min 40px touch area) */
+    .bubble-group {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 244px;
+      gap: 4px;
+    }
+    .omr-bubble {
+      width: 40px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1.5px solid var(--rose);
+      background: #ffffff;
+      color: var(--rose);
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background-color 0.12s ease;
+      user-select: none;
+    }
+    .omr-bubble:active {
+      transform: scale(0.92);
+    }
+    .omr-bubble.marked {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.2), 0 2px 6px rgba(20, 23, 31, 0.28);
+    }
+    .omr-bubble.dimmed {
+      opacity: 0.35;
+    }
+
+    /* Short Answer OMR Box */
+    .short-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 244px;
+    }
+    .short-input {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      border-radius: 10px;
+      border: 1.5px solid var(--rose-border);
+      background: #fffdfd;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      padding: 0 10px;
+    }
+    .short-input:focus {
+      outline: none;
+      border-color: var(--navy);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(25, 34, 53, 0.12);
+    }
+    .short-input:disabled {
+      opacity: 0.45;
+      background: #f1f5f9;
+    }
+    .kbd-toggle {
+      height: 42px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* Right Controls (Badge + Pass) */
+    .omr-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .res-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .res-badge.o { background: #dcfce7; color: var(--green); }
+    .res-badge.x { background: #fee2e2; color: var(--red); }
+    .res-badge.p { background: #e2e8f0; color: #475569; font-size: 11px; }
+
+    .pass-btn {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-muted);
+    }
+    .pass-btn.active {
+      background: #475569;
+      border-color: #475569;
+      color: #ffffff;
+    }
+
+    /* Spoiler Reveal Sub-row */
+    .reveal-row {
+      margin-top: 8px;
+      padding-left: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .answer-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* Fixed Floating Grade CTA Bar (Only visible on OMR tab) */
+    .grade-cta-bar {
+      position: fixed;
+      bottom: 66px;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      padding: 8px 12px;
+      background: linear-gradient(to top, rgba(245, 243, 238, 0.98) 70%, rgba(245, 243, 238, 0));
+      pointer-events: none;
+    }
+    .grade-cta-bar.hidden {
+      display: none;
+    }
+    .grade-cta-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .grade-submit-btn {
+      flex: 1;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(25, 34, 53, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Fixed Bottom 4-Tab Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      height: 64px;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+    }
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 640px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .nav-btn.active {
+      color: var(--rose);
+      background: var(--rose-soft);
+    }
+    .nav-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* Modal & Toast (Strictly display:none when hidden) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 320px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .modal-msg {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .toast {
+      display: none;
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      background: var(--navy);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      max-width: 90vw;
+      text-align: center;
+      pointer-events: none;
+    }
+    .toast.show {
+      display: block;
+    }
+
+    /* Vault & History Extras */
+    .badge-tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tag-red { background: var(--red-bg); color: var(--red); }
+    .tag-gray { background: var(--gray-bg); color: #475569; }
+    .tag-green { background: var(--green-bg); color: var(--green); }
+    .answer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 8px;
+      padding: 4px;
+    }
+    .answer-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .answer-cell input {
+      width: 48px;
+      text-align: right;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 4px;
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .model-list-box {
+      margin-top: 8px;
+      max-height: 140px;
+      overflow-y: auto;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">OMR</div>
+        <div style="min-width:0;">
+          <h1 class="brand-title">수능 OMR 자동 채점봇</h1>
+          <p class="brand-sub">스포일러 방지 · 0토큰 로컬 채점</p>
+        </div>
+      </div>
+      <div class="lock-pill">🔒 정답 잠금</div>
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main id="app-main" class="app-main"></main>
+
+  <!-- Fixed Bottom Grade Button (Shown only on OMR tab) -->
+  <div id="grade-cta-bar" class="grade-cta-bar">
+    <div class="grade-cta-inner">
+      <button type="button" class="grade-submit-btn" data-action="run-grade">
+        <span>✅</span>
+        <span>채점하기 (0토큰)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Fixed Bottom 4-Tab Navigation -->
+  <nav id="bottom-nav" class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn" data-action="switch-tab" data-tab="grade">
+        <span class="nav-icon">📝</span><span>OMR 채점</span>
+      </button>
+      <button type="button" class="nav-btn" data-action="switch-tab" data-tab="vault">
+        <span class="nav-icon">🗂️</span><span>답지함</span>
+      </button>
+      <button type="button" class="nav-btn" data-action="switch-tab" data-tab="history">
+        <span class="nav-icon">📊</span><span>오답 기록</span>
+      </button>
+      <button type="button" class="nav-btn" data-action="switch-tab" data-tab="settings">
+        <span class="nav-icon">⚙️</span><span>설정</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="ai-photo-input" class="hidden-input" accept="image/*" multiple />
+  <input type="file" id="json-import-input" class="hidden-input" accept="application/json" />
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 id="confirm-title" class="modal-title">확인</h3>
+      <p id="confirm-msg" class="modal-msg"></p>
+      <div class="row-gap">
+        <button type="button" class="btn btn-sub flex-1" data-action="modal-cancel">취소</button>
+        <button type="button" class="btn btn-rose flex-1" data-action="modal-ok">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /***********************************************************************
+       * 1. SAFE STORAGE (Memory fallback if localStorage throws SecurityError)
+       ***********************************************************************/
+      var memoryStore = {};
+      var safeStorage = {
+        getItem: function (key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (e) {
+            return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+          }
+        },
+        setItem: function (key, val) {
+          try {
+            window.localStorage.setItem(key, val);
+          } catch (e) {
+            memoryStore[key] = String(val);
+          }
+        },
+        removeItem: function (key) {
+          try {
+            window.localStorage.removeItem(key);
+          } catch (e) {
+            delete memoryStore[key];
+          }
+        }
+      };
+
+      var STORAGE_KEY = 'csat_omr_grader_v2';
+      var CIRCLE_MAP = { '①': '1', '②': '2', '③': '3', '④': '4', '⑤': '5' };
+      var NUM_TO_CIRCLE = { '1': '①', '2': '②', '3': '③', '4': '④', '5': '⑤' };
+
+      /***********************************************************************
+       * 2. BUILT-IN PRESET & STATE
+       ***********************************************************************/
+      function createBuiltInPreset() {
+        var raw = [
+          [1, 'mc', '2'], [2, 'short', '12'], [3, 'mc', '2'], [4, 'mc', '3'], [5, 'mc', '4'],
+          [6, 'mc', '1'], [7, 'mc', '3'], [8, 'mc', '3'], [9, 'mc', '4'], [10, 'mc', '2'],
+          [11, 'mc', '1'], [12, 'mc', '2'], [13, 'mc', '3'], [14, 'mc', '2'], [15, 'mc', '5'],
+          [16, 'short', '4'], [17, 'mc', '5'], [18, 'mc', '5'], [19, 'mc', '2'], [20, 'mc', '4'],
+          [21, 'mc', '3'], [22, 'short', '19'], [23, 'mc', '5'], [24, 'mc', '4'], [25, 'short', '25'],
+          [26, 'mc', '2'], [27, 'mc', '1'], [28, 'mc', '4'], [29, 'mc', '3'], [30, 'mc', '3'],
+          [31, 'mc', '1'], [32, 'mc', '5'], [33, 'mc', '2'], [34, 'short', '125'], [35, 'short', '14'],
+          [36, 'mc', '5'], [37, 'mc', '4'], [38, 'mc', '2'], [39, 'mc', '2']
+        ];
+        return {
+          id: 'preset-sibaljeom-ch1-step1',
+          name: '시발점 대수 워크북 Ch1 STEP1 (Theme 1~4)',
+          items: raw.map(function (r) { return { num: r[0], type: r[1], answer: r[2] }; }),
+          createdAt: '기본 내장'
+        };
+      }
+
+      function createDefaultState() {
+        var preset = createBuiltInPreset();
+        return {
+          activeTab: 'grade',
+          sets: [preset],
+          selectedSetId: preset.id,
+          rangeMode: 'all', // 'all' | 'range' | 'retry'
+          rangeStart: 1,
+          rangeEnd: 12,
+          retryNums: [],
+          hideAnswersOnGrade: true,
+          responses: {}, // { [num]: { value: '', pass: false } }
+          typeOverrides: {}, // { [num]: 'mc' | 'short' }
+          inputModes: {}, // { [num]: 'decimal' | 'text' }
+          graded: false,
+          gradeResult: null,
+          revealedNums: {},
+          history: [],
+          apiKey: '',
+          model: 'gemini-3.5-flash-lite'
+        };
+      }
+
+      var state = loadState();
+      var unlockedSetId = null;
+      var pendingAiFiles = [];
+      var availableModels = [];
+      var confirmCallback = null;
+      var toastTimer = null;
+
+      function loadState() {
+        try {
+          var raw = safeStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          var parsed = JSON.parse(raw);
+          var def = createDefaultState();
+          var merged = Object.assign({}, def, parsed);
+          if (!Array.isArray(merged.sets) || merged.sets.length === 0) {
+            var p = createBuiltInPreset();
+            merged.sets = [p];
+            merged.selectedSetId = p.id;
+          }
+          return merged;
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage error
+        }
+      }
+
+      function getSelectedSet() {
+        for (var i = 0; i < state.sets.length; i++) {
+          if (state.sets[i].id === state.selectedSetId) return state.sets[i];
+        }
+        return state.sets[0] || null;
+      }
+
+      /***********************************************************************
+       * 3. HELPERS (ESCAPE, NORMALIZE, TOAST, MODAL)
+       ***********************************************************************/
+      function escapeHtml(str) {
+        return String(str === null || str === undefined ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function normalizeAnswer(str) {
+        var s = String(str === null || str === undefined ? '' : str).trim();
+        s = s.replace(/[０-９]/g, function (ch) {
+          return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+        });
+        s = s.replace(/[－−–—]/g, '-')
+             .replace(/[／÷]/g, '/')
+             .replace(/[．。]/g, '.')
+             .replace(/\s+/g, '')
+             .toLowerCase();
+        Object.keys(CIRCLE_MAP).forEach(function (k) {
+          s = s.split(k).join(CIRCLE_MAP[k]);
+        });
+        return s;
+      }
+
+      function formatDisplayAnswer(item) {
+        if (item.type === 'mc' && NUM_TO_CIRCLE[item.answer]) {
+          return NUM_TO_CIRCLE[item.answer] + ' (' + item.answer + ')';
+        }
+        return item.answer;
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2500);
+      }
+
+      function openConfirm(title, msg, onOk) {
+        var modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-msg').textContent = msg;
+        confirmCallback = onOk;
+        modal.classList.add('open');
+      }
+
+      function closeConfirm(isOk) {
+        var modal = document.getElementById('confirm-modal');
+        modal.classList.remove('open');
+        var cb = confirmCallback;
+        confirmCallback = null;
+        if (isOk && typeof cb === 'function') {
+          cb();
+        }
+      }
+
+      function getVisibleItems(set) {
+        if (!set) return [];
+        var sorted = set.items.slice().sort(function (a, b) { return a.num - b.num; });
+        if (state.rangeMode === 'retry' && state.retryNums.length > 0) {
+          var map = {};
+          state.retryNums.forEach(function (n) { map[Number(n)] = true; });
+          return sorted.filter(function (it) { return !!map[it.num]; });
+        }
+        if (state.rangeMode === 'range') {
+          var s = parseInt(state.rangeStart, 10) || 1;
+          var e = parseInt(state.rangeEnd, 10) || 999;
+          var minV = Math.min(s, e);
+          var maxV = Math.max(s, e);
+          return sorted.filter(function (it) { return it.num >= minV && it.num <= maxV; });
+        }
+        return sorted;
+      }
+
+      /***********************************************************************
+       * 4. RENDERING
+       ***********************************************************************/
+      function render() {
+        // Update bottom nav active state
+        var navBtns = document.querySelectorAll('#bottom-nav .nav-btn');
+        for (var i = 0; i < navBtns.length; i++) {
+          var isAct = navBtns[i].getAttribute('data-tab') === state.activeTab;
+          navBtns[i].classList.toggle('active', isAct);
+        }
+
+        // Show/hide fixed bottom grade CTA bar
+        var ctaBar = document.getElementById('grade-cta-bar');
+        if (ctaBar) {
+          ctaBar.classList.toggle('hidden', state.activeTab !== 'grade' || !getSelectedSet());
+        }
+
+        var main = document.getElementById('app-main');
+        if (!main) return;
+
+        if (state.activeTab === 'grade') {
+          main.innerHTML = renderGradeTab();
+        } else if (state.activeTab === 'vault') {
+          main.innerHTML = renderVaultTab();
+        } else if (state.activeTab === 'history') {
+          main.innerHTML = renderHistoryTab();
+        } else if (state.activeTab === 'settings') {
+          main.innerHTML = renderSettingsTab();
+        }
+      }
+
+      /* TAB 1: OMR GRADE */
+      function renderGradeTab() {
+        var set = getSelectedSet();
+        if (!set) {
+          return '<div class="card" style="text-align:center;padding:32px 16px;">' +
+            '<p style="font-weight:700;margin:0 0 12px;">등록된 빠른답지가 없어요.</p>' +
+            '<button type="button" class="btn btn-rose" data-action="switch-tab" data-tab="vault">답지함에서 등록하기</button>' +
+          '</div>';
+        }
+
+        var items = getVisibleItems(set);
+        var maxNum = set.items.reduce(function (m, it) { return Math.max(m, it.num); }, 1);
+        var resMap = {};
+        if (state.graded && state.gradeResult) {
+          state.gradeResult.rows.forEach(function (r) { resMap[r.num] = r; });
+        }
+
+        var presetsHtml = '<button type="button" class="chip ' + (state.rangeMode === 'all' ? 'active' : '') + '" data-action="set-range-all">전체 (' + set.items.length + ')</button>';
+        if (maxNum >= 12) {
+          presetsHtml += '<button type="button" class="chip ' + (state.rangeMode === 'range' && state.rangeStart === 1 && state.rangeEnd === 12 ? 'active' : '') + '" data-action="set-range-preset" data-start="1" data-end="12">1~12번</button>';
+        }
+        if (maxNum >= 25) {
+          presetsHtml += '<button type="button" class="chip ' + (state.rangeMode === 'range' && state.rangeStart === 13 && state.rangeEnd === 25 ? 'active' : '') + '" data-action="set-range-preset" data-start="13" data-end="25">13~25번</button>';
+        }
+        if (maxNum > 25) {
+          presetsHtml += '<button type="button" class="chip ' + (state.rangeMode === 'range' && state.rangeStart === 26 && state.rangeEnd === maxNum ? 'active' : '') + '" data-action="set-range-preset" data-start="26" data-end="' + maxNum + '">26~' + maxNum + '번</button>';
+        }
+        if (state.rangeMode === 'retry') {
+          presetsHtml += '<span class="chip retry-chip">오답·패스 재도전 (' + items.length + ')</span>';
+        }
+
+        var html = '';
+
+        // Top Filter Card
+        html += '<section class="card">' +
+          '<label class="field-label" for="set-select">빠른답지 세트</label>' +
+          '<select id="set-select" class="select" data-action="select-set">' +
+            state.sets.map(function (s) {
+              return '<option value="' + escapeHtml(s.id) + '" ' + (s.id === set.id ? 'selected' : '') + '>' +
+                escapeHtml(s.name) + ' (' + s.items.length + '문항)</option>';
+            }).join('') +
+          '</select>' +
+          '<div class="chip-row">' + presetsHtml + '</div>' +
+          '<div class="range-inputs">' +
+            '<span class="muted" style="font-weight:700;">직접 범위:</span>' +
+            '<input type="number" id="range-start-input" class="range-num" min="1" value="' + state.rangeStart + '" />' +
+            '<span class="muted">~</span>' +
+            '<input type="number" id="range-end-input" class="range-num" min="1" value="' + state.rangeEnd + '" />' +
+            '<button type="button" class="btn btn-sub btn-sm" data-action="apply-custom-range">적용</button>' +
+          '</div>' +
+          '<div class="toggle-bar">' +
+            '<label class="toggle-label">' +
+              '<input type="checkbox" data-action="toggle-hide-ans" ' + (state.hideAnswersOnGrade ? 'checked' : '') + ' />' +
+              '<span>정답 숨김 채점 (O/X만 보기)</span>' +
+            '</label>' +
+            '<button type="button" class="btn btn-sub btn-sm" data-action="reset-omr">초기화</button>' +
+          '</div>' +
+        '</section>';
+
+        // Summary Card after grading
+        if (state.graded && state.gradeResult) {
+          var gr = state.gradeResult;
+          var retryCount = gr.wrongCount + gr.passCount;
+          html += '<section class="summary-card">' +
+            '<div class="summary-top">' +
+              '<div>' +
+                '<div style="font-size:11px;color:#cbd5e1;">푼 문항 기준 정답률</div>' +
+                '<div class="summary-pct">' + gr.accuracy + '% <span style="font-size:13px;color:#e2e8f0;font-weight:600;">(' + gr.correctCount + '/' + gr.solvedCount + ')</span></div>' +
+              '</div>' +
+              '<div class="summary-stats">' +
+                '<div class="stat-box"><span style="color:#86efac;">맞음</span><strong>' + gr.correctCount + '</strong></div>' +
+                '<div class="stat-box"><span style="color:#fca5a5;">틀림</span><strong>' + gr.wrongCount + '</strong></div>' +
+                '<div class="stat-box"><span style="color:#cbd5e1;">패스</span><strong>' + gr.passCount + '</strong></div>' +
+              '</div>' +
+            '</div>' +
+            (retryCount > 0
+              ? '<button type="button" class="btn btn-rose btn-block" style="margin-top:12px;" data-action="retry-wrong">🔄 오답·패스만 다시 풀기 (' + retryCount + '문항)</button>'
+              : '<div style="margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:#86efac;">🎉 채점한 문항을 모두 맞혔어요!</div>') +
+          '</section>';
+        }
+
+        // OMR Sheet
+        html += '<section class="omr-sheet">' +
+          '<div class="omr-header">' +
+            '<span class="omr-header-title">수능 OMR 답안 표기란 (' + items.length + '문항)</span>' +
+            '<span class="muted">입력한 문항만 채점</span>' +
+          '</div>';
+
+        if (items.length === 0) {
+          html += '<div style="padding:28px;text-align:center;" class="muted">선택한 범위에 문항이 없습니다.</div>';
+        } else {
+          html += items.map(function (item) {
+            return renderOmrRow(item, resMap[item.num]);
+          }).join('');
+        }
+
+        html += '</section>';
+        return html;
+      }
+
+      function renderOmrRow(item, res) {
+        var resp = state.responses[item.num] || { value: '', pass: false };
+        var isPass = !!resp.pass;
+        var effectiveType = state.typeOverrides[item.num] || item.type;
+        var inputMode = state.inputModes[item.num] || 'decimal';
+        var isRevealed = !!state.revealedNums[item.num] || (state.graded && !state.hideAnswersOnGrade);
+
+        var rowCls = 'omr-row';
+        var badgeHtml = '';
+        if (res) {
+          if (res.status === 'O') {
+            rowCls += ' res-o';
+            badgeHtml = '<span class="res-badge o">O</span>';
+          } else if (res.status === 'X') {
+            rowCls += ' res-x';
+            badgeHtml = '<span class="res-badge x">X</span>';
+          } else if (res.status === 'PASS') {
+            rowCls += ' res-p';
+            badgeHtml = '<span class="res-badge p">패스</span>';
+          }
+        }
+
+        var inputHtml = '';
+        if (effectiveType === 'mc') {
+          inputHtml = '<div class="bubble-group">' +
+            ['1', '2', '3', '4', '5'].map(function (n) {
+              var marked = (!isPass && resp.value === n) ? ' marked' : '';
+              var dimmed = isPass ? ' dimmed' : '';
+              return '<button type="button" class="omr-bubble' + marked + dimmed + '" data-action="mark-mc" data-q="' + item.num + '" data-val="' + n + '">' + NUM_TO_CIRCLE[n] + '</button>';
+            }).join('') +
+          '</div>';
+        } else {
+          inputHtml = '<div class="short-wrap">' +
+            '<input type="text" class="short-input" inputmode="' + inputMode + '" ' +
+              'data-action="input-short" data-q="' + item.num + '" ' +
+              'value="' + escapeHtml(isPass ? '' : resp.value) + '" ' +
+              'placeholder="' + (isPass ? '패스됨' : '단답형 입력') + '" ' +
+              (isPass ? 'disabled' : '') + ' />' +
+            '<button type="button" class="kbd-toggle" data-action="toggle-kbd" data-q="' + item.num + '" title="숫자/문자 키보드 전환">' +
+              (inputMode === 'decimal' ? '123' : '가/분수') +
+            '</button>' +
+          '</div>';
+        }
+
+        var revealHtml = '';
+        if (res && (res.status === 'X' || res.status === 'PASS')) {
+          revealHtml = '<div class="reveal-row">' +
+            (isRevealed
+              ? '<span class="answer-pill">정답: ' + escapeHtml(formatDisplayAnswer(item)) + '</span>' +
+                (state.hideAnswersOnGrade
+                  ? '<button type="button" class="btn btn-sub btn-sm" data-action="toggle-reveal" data-q="' + item.num + '">숨기기</button>'
+                  : '')
+              : '<span class="muted">정답 숨김 상태</span>' +
+                '<button type="button" class="btn btn-sub btn-sm" style="color:var(--rose);border-color:var(--rose-border);" data-action="toggle-reveal" data-q="' + item.num + '">👁️ 정답 보기</button>') +
+          '</div>';
+        }
+
+        return '<div class="' + rowCls + '">' +
+          '<div class="omr-main-line">' +
+            '<div class="q-col">' +
+              '<span class="q-num">' + item.num + '</span>' +
+              '<button type="button" class="q-type-btn ' + (effectiveType === 'short' ? 'is-short' : '') + '" data-action="toggle-qtype" data-q="' + item.num + '" title="객관식/주관식 전환">' +
+                (effectiveType === 'short' ? '주관식' : '객관식') +
+              '</button>' +
+            '</div>' +
+            '<div class="omr-input-area">' + inputHtml + '</div>' +
+            '<div class="omr-right">' +
+              badgeHtml +
+              '<button type="button" class="pass-btn ' + (isPass ? 'active' : '') + '" data-action="toggle-pass" data-q="' + item.num + '">패스</button>' +
+            '</div>' +
+          '</div>' +
+          revealHtml +
+        '</div>';
+      }
+
+      /* TAB 2: VAULT */
+      function renderVaultTab() {
+        var html = '';
+
+        // 1. AI Photo Extraction
+        html += '<section class="card">' +
+          '<h2 class="card-title"><span>📸 빠른답지 사진 AI 자동 추출</span><span class="badge-tag tag-red">정답 숨김 저장</span></h2>' +
+          '<p class="muted" style="margin:0 0 10px;">빠른답지 사진을 올리면 번호·유형(객관식/주관식)·정답을 추출해 화면에 띄우지 않고 즉시 잠금 저장합니다.</p>' +
+          '<input type="text" id="ai-set-name" class="input" placeholder="세트명 (예: 시발점 대수 Ch1 STEP2)" style="margin-bottom:8px;" />' +
+          '<div class="row-gap">' +
+            '<button type="button" class="btn btn-sub flex-1" data-action="pick-ai-photos">🖼️ 사진 선택 (' + pendingAiFiles.length + '장)</button>' +
+            '<button type="button" id="ai-extract-btn" class="btn btn-rose flex-1" data-action="run-ai-extract">✨ AI 추출·잠금 저장</button>' +
+          '</div>' +
+        '</section>';
+
+        // 2. Manual / Text Bulk Input
+        html += '<section class="card">' +
+          '<h2 class="card-title"><span>⌨️ 텍스트 일괄 등록 (0토큰)</span></h2>' +
+          '<p class="muted" style="margin:0 0 8px;">형식1: <code>1:2, 2:12, 3:2, 16:4s</code> (정답이 1~5인 주관식은 뒤에 <b>s</b> 붙임)<br/>형식2: <code>2 12 2 3 4</code> (공백 구분 시 1번부터 자동 배정, 1~5 외 숫자는 자동 주관식)</p>' +
+          '<input type="text" id="text-set-name" class="input" placeholder="세트명 (예: 2026 6월 모평 수학)" style="margin-bottom:8px;" />' +
+          '<textarea id="text-set-body" class="textarea" placeholder="예: 1:2, 2:12, 3:2, 4:3, 5:4 또는 2 12 2 3 4"></textarea>' +
+          '<button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" data-action="save-text-set">잠금 저장하기</button>' +
+        '</section>';
+
+        // 3. Saved Sets List
+        html += '<div class="muted" style="font-weight:800;margin:14px 4px 8px;">저장된 빠른답지 (' + state.sets.length + '개)</div>';
+        html += state.sets.map(function (s) {
+          var mcCount = s.items.filter(function (it) { return it.type === 'mc'; }).length;
+          var shortCount = s.items.length - mcCount;
+          var isUnlocked = unlockedSetId === s.id;
+          return '<section class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">' +
+              '<div style="min-width:0;">' +
+                '<div style="font-weight:800;font-size:14px;color:var(--navy);">' + escapeHtml(s.name) + '</div>' +
+                '<div class="muted" style="margin-top:2px;">총 ' + s.items.length + '문항 (객관식 ' + mcCount + ' · 주관식 ' + shortCount + ') · ' + escapeHtml(s.createdAt || '') + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-danger btn-sm" data-action="delete-set" data-id="' + escapeHtml(s.id) + '">삭제</button>' +
+            '</div>' +
+            '<div class="row-gap">' +
+              '<button type="button" class="btn btn-primary btn-sm flex-1" data-action="use-set" data-id="' + escapeHtml(s.id) + '">이 답지로 채점</button>' +
+              '<button type="button" class="btn btn-sub btn-sm" data-action="toggle-unlock-set" data-id="' + escapeHtml(s.id) + '">' + (isUnlocked ? '🔒 다시 잠그기' : '🔓 잠금 해제') + '</button>' +
+            '</div>' +
+            (isUnlocked ? (
+              '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">' +
+                '<div style="font-size:11px;font-weight:700;color:#b45309;">⚠️ 정답 편집 모드 (수정 즉시 저장)</div>' +
+                '<div class="answer-grid">' +
+                  s.items.map(function (it) {
+                    return '<div class="answer-cell">' +
+                      '<span style="color:var(--rose);">' + it.num + (it.type === 'short' ? '주' : '') + '</span>' +
+                      '<input type="text" data-action="edit-set-item" data-id="' + escapeHtml(s.id) + '" data-q="' + it.num + '" value="' + escapeHtml(it.answer) + '" />' +
+                    '</div>';
+                  }).join('') +
+                '</div>' +
+              '</div>'
+            ) : '') +
+          '</section>';
+        }).join('');
+
+        return html;
+      }
+
+      /* TAB 3: HISTORY */
+      function renderHistoryTab() {
+        var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px;">' +
+          '<span style="font-size:14px;font-weight:800;color:var(--navy);">오답 및 채점 기록 (' + state.history.length + ')</span>' +
+          (state.history.length > 0 ? '<button type="button" class="btn btn-danger btn-sm" data-action="clear-history">전체 삭제</button>' : '') +
+        '</div>';
+
+        if (state.history.length === 0) {
+          html += '<div class="card" style="text-align:center;padding:32px 16px;" class="muted">' +
+            '<p class="muted" style="margin:0;">아직 채점 기록이 없어요.<br/>OMR 채점 탭에서 채점하면 자동으로 기록됩니다.</p>' +
+          '</div>';
+          return html;
+        }
+
+        html += state.history.map(function (h) {
+          var retryCnt = (h.wrongNums ? h.wrongNums.length : 0) + (h.passNums ? h.passNums.length : 0);
+          return '<section class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">' +
+              '<div style="min-width:0;">' +
+                '<div class="muted">' + escapeHtml(h.date) + ' · ' + escapeHtml(h.rangeLabel) + '</div>' +
+                '<div style="font-weight:800;font-size:14px;color:var(--navy);margin-top:2px;">' + escapeHtml(h.setName) + '</div>' +
+              '</div>' +
+              '<span class="badge-tag tag-red" style="font-size:13px;flex-shrink:0;">' + h.accuracy + '% (' + h.correctCount + '/' + h.solvedCount + ')</span>' +
+            '</div>' +
+            '<div class="row-gap" style="margin-bottom:10px;">' +
+              (h.wrongNums && h.wrongNums.length ? '<span class="badge-tag tag-red">오답: ' + h.wrongNums.join(', ') + '번</span>' : '') +
+              (h.passNums && h.passNums.length ? '<span class="badge-tag tag-gray">패스: ' + h.passNums.join(', ') + '번</span>' : '') +
+              (retryCnt === 0 ? '<span class="badge-tag tag-green">전 문항 정답!</span>' : '') +
+            '</div>' +
+            (retryCnt > 0 ? '<button type="button" class="btn btn-primary btn-sm btn-block" data-action="retry-history" data-id="' + escapeHtml(h.id) + '">🔄 오답·패스 ' + retryCnt + '문항 다시 풀기</button>' : '') +
+          '</section>';
+        }).join('');
+
+        return html;
+      }
+
+      /* TAB 4: SETTINGS */
+      function renderSettingsTab() {
+        var masked = state.apiKey
+          ? state.apiKey.slice(0, 6) + '••••••••' + state.apiKey.slice(-4)
+          : '미등록';
+
+        return '<section class="card" style="background:var(--rose-soft);border-color:var(--rose-border);">' +
+            '<div style="font-size:13px;font-weight:800;color:var(--rose-dark);margin-bottom:4px;">⚡ 100% 로컬 자동 채점 (0토큰)</div>' +
+            '<div style="font-size:12px;color:var(--text-main);">OMR 마킹과 채점은 API를 전혀 쓰지 않습니다. API 키는 답지함에서 빠른답지 사진을 AI로 추출할 때만 사용됩니다.</div>' +
+          '</section>' +
+          '<section class="card">' +
+            '<h2 class="card-title"><span>🔑 Gemini API 키</span></h2>' +
+            '<div style="display:flex;justify-content:space-between;background:var(--bg-sub);padding:8px 12px;border-radius:10px;font-size:12px;margin-bottom:8px;">' +
+              '<span class="muted">현재 키</span>' +
+              '<span style="font-family:monospace;font-weight:700;">' + escapeHtml(masked) + '</span>' +
+            '</div>' +
+            '<div class="row-gap">' +
+              '<input type="password" id="api-key-input" class="input flex-1" placeholder="AIza... API 키 입력" />' +
+              '<button type="button" class="btn btn-primary btn-sm" data-action="save-api-key">저장</button>' +
+              (state.apiKey ? '<button type="button" class="btn btn-danger btn-sm" data-action="delete-api-key">삭제</button>' : '') +
+            '</div>' +
+          '</section>' +
+          '<section class="card">' +
+            '<h2 class="card-title"><span>🤖 AI 추출 모델 설정</span></h2>' +
+            '<select id="model-select" class="select" data-action="select-model" style="margin-bottom:8px;">' +
+              '<option value="gemini-3.5-flash-lite" ' + (state.model === 'gemini-3.5-flash-lite' ? 'selected' : '') + '>gemini-3.5-flash-lite (기본 · 무료 500회/일)</option>' +
+              '<option value="gemini-helium" ' + (state.model === 'gemini-helium' ? 'selected' : '') + '>gemini-helium (무료 20회/일)</option>' +
+              '<option value="gemini-4-hydrogen" ' + (state.model === 'gemini-4-hydrogen' ? 'selected' : '') + '>gemini-4-hydrogen (무료 20회/일)</option>' +
+              '<option value="gemini-3.8-flash" ' + (state.model === 'gemini-3.8-flash' ? 'selected' : '') + '>gemini-3.8-flash (무료 20회/일)</option>' +
+            '</select>' +
+            '<button type="button" id="check-models-btn" class="btn btn-sub btn-block btn-sm" data-action="check-models">🔍 내 키로 모델 목록 조회 테스트</button>' +
+            (availableModels.length > 0
+              ? '<div class="model-list-box">' + availableModels.map(function (m) { return '<div>' + escapeHtml(m) + '</div>'; }).join('') + '</div>'
+              : '') +
+          '</section>' +
+          '<section class="card">' +
+            '<h2 class="card-title"><span>💾 데이터 JSON 백업 / 복원</span></h2>' +
+            '<p class="muted" style="margin:0 0 10px;">저장된 빠른답지와 오답 기록을 파일로 백업하거나 복원합니다.</p>' +
+            '<div class="row-gap">' +
+              '<button type="button" class="btn btn-sub flex-1" data-action="export-json">⬇️ JSON 백업</button>' +
+              '<button type="button" class="btn btn-sub flex-1" data-action="import-json">⬆️ JSON 복원</button>' +
+            '</div>' +
+          '</section>';
+      }
+
+      /***********************************************************************
+       * 5. ACTIONS & EVENT DELEGATION
+       ***********************************************************************/
+      function runGrading() {
+        var set = getSelectedSet();
+        if (!set) return;
+        var items = getVisibleItems(set);
+        var rows = [];
+        var solvedCount = 0;
+        var correctCount = 0;
+        var wrongCount = 0;
+        var passCount = 0;
+        var wrongNums = [];
+        var passNums = [];
+
+        items.forEach(function (item) {
+          var resp = state.responses[item.num] || { value: '', pass: false };
+          var hasVal = String(resp.value || '').trim() !== '';
+          if (!resp.pass && !hasVal) return;
+
+          if (resp.pass) {
+            passCount++;
+            passNums.push(item.num);
+            rows.push({ num: item.num, status: 'PASS' });
+          } else {
+            solvedCount++;
+            if (normalizeAnswer(resp.value) === normalizeAnswer(item.answer)) {
+              correctCount++;
+              rows.push({ num: item.num, status: 'O' });
+            } else {
+              wrongCount++;
+              wrongNums.push(item.num);
+              rows.push({ num: item.num, status: 'X' });
+            }
+          }
+        });
+
+        if (rows.length === 0) {
+          showToast('1문항 이상 답을 입력하거나 패스를 눌러주세요.');
+          return;
+        }
+
+        var accuracy = solvedCount > 0 ? Math.round((correctCount / solvedCount) * 100) : 0;
+        state.graded = true;
+        state.revealedNums = {};
+        state.gradeResult = {
+          rows: rows,
+          solvedCount: solvedCount,
+          correctCount: correctCount,
+          wrongCount: wrongCount,
+          passCount: passCount,
+          accuracy: accuracy
+        };
+
+        var nums = rows.map(function (r) { return r.num; });
+        var minN = Math.min.apply(null, nums);
+        var maxN = Math.max.apply(null, nums);
+        var rangeLabel = state.rangeMode === 'retry'
+          ? '재도전 (' + rows.length + '문항)'
+          : minN + '~' + maxN + '번 (' + rows.length + '문항)';
+
+        var now = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        var dateStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+
+        state.history.unshift({
+          id: 'hist-' + Date.now(),
+          date: dateStr,
+          setId: set.id,
+          setName: set.name,
+          rangeLabel: rangeLabel,
+          solvedCount: solvedCount,
+          correctCount: correctCount,
+          accuracy: accuracy,
+          wrongNums: wrongNums,
+          passNums: passNums
+        });
+        if (state.history.length > 50) state.history.pop();
+
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('채점 완료! 푼 ' + solvedCount + '문항 중 ' + correctCount + '개 정답 (' + accuracy + '%)');
+      }
+
+      function saveTextSet() {
+        var nameEl = document.getElementById('text-set-name');
+        var bodyEl = document.getElementById('text-set-body');
+        var name = (nameEl && nameEl.value.trim()) || ('빠른답지 ' + (state.sets.length + 1));
+        var raw = (bodyEl && bodyEl.value.trim()) || '';
+        if (!raw) {
+          showToast('답지 내용을 입력해 주세요.');
+          return;
+        }
+
+        var items = [];
+        var hasColon = /[:=]/.test(raw);
+        if (hasColon) {
+          var parts = raw.split(/[\n,]+/);
+          parts.forEach(function (part) {
+            var sub = part.trim().split(/\s+(?=\d+\s*[:=])/);
+            sub.forEach(function (tok) {
+              var m = tok.trim().match(/^(\d+)\s*[:=]\s*(.+)$/);
+              if (!m) return;
+              var num = parseInt(m[1], 10);
+              var rawAns = m[2].trim();
+              var forcedShort = /s$/i.test(rawAns) && rawAns.length > 1;
+              if (forcedShort) rawAns = rawAns.slice(0, -1).trim();
+              var norm = normalizeAnswer(rawAns);
+              var isMc = !forcedShort && /^[1-5]$/.test(norm);
+              if (!isNaN(num) && norm) {
+                items.push({ num: num, type: isMc ? 'mc' : 'short', answer: norm });
+              }
+            });
+          });
+        } else {
+          var tokens = raw.split(/[\s,]+/).filter(Boolean);
+          tokens.forEach(function (tok, idx) {
+            var forcedShort = /s$/i.test(tok) && tok.length > 1;
+            var cleanTok = forcedShort ? tok.slice(0, -1) : tok;
+            var norm = normalizeAnswer(cleanTok);
+            var isMc = !forcedShort && /^[1-5]$/.test(norm);
+            if (norm) {
+              items.push({ num: idx + 1, type: isMc ? 'mc' : 'short', answer: norm });
+            }
+          });
+        }
+
+        if (items.length === 0) {
+          showToast('형식을 확인해 주세요. (예: 1:2, 2:12, 3:2)');
+          return;
+        }
+
+        items.sort(function (a, b) { return a.num - b.num; });
+        var newSet = {
+          id: 'set-' + Date.now(),
+          name: name,
+          items: items,
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+        state.sets.unshift(newSet);
+        state.selectedSetId = newSet.id;
+        unlockedSetId = null;
+        saveState();
+        showToast('총 ' + items.length + '문항 잠금 저장 완료!');
+        render();
+      }
+
+      function fileToBase64Jpeg(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var scale = Math.min(1, 1400 / img.width);
+              var c = document.createElement('canvas');
+              c.width = Math.round(img.width * scale);
+              c.height = Math.round(img.height * scale);
+              var ctx = c.getContext('2d');
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, c.width, c.height);
+              ctx.drawImage(img, 0, 0, c.width, c.height);
+              resolve(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function runAiExtract() {
+        if (!state.apiKey) {
+          showToast('설정 탭에서 Gemini API 키를 먼저 저장해 주세요.');
+          state.activeTab = 'settings';
+          saveState();
+          render();
+          return;
+        }
+        if (pendingAiFiles.length === 0) {
+          showToast('먼저 빠른답지 사진을 1장 이상 선택해 주세요.');
+          return;
+        }
+
+        var nameEl = document.getElementById('ai-set-name');
+        var name = (nameEl && nameEl.value.trim()) || ('AI 추출 답지 ' + new Date().toISOString().slice(5, 10));
+        var btn = document.getElementById('ai-extract-btn');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '추출 중...';
+        }
+
+        try {
+          var parts = [{
+            text: '이 수학 빠른답지 이미지에서 모든 문항의 번호와 정답을 JSON 배열로만 추출하세요.\n' +
+              '원문자(①②③④⑤)는 type:"mc", answer:"1"~"5"로 저장하고, 그 외 숫자·수식·단답형은 type:"short"로 저장하세요.\n' +
+              '예시: [{"num":1,"type":"mc","answer":"2"},{"num":2,"type":"short","answer":"12"}]'
+          }];
+          for (var i = 0; i < pendingAiFiles.length; i++) {
+            var b64 = await fileToBase64Jpeg(pendingAiFiles[i]);
+            parts.push({ inlineData: { mimeType: 'image/jpeg', data: b64 } });
+          }
+
+          var url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+            encodeURIComponent(state.model) + ':generateContent?key=' + encodeURIComponent(state.apiKey);
+
+          var res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: parts }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+
+          if (!res.ok) {
+            if (res.status === 429) throw new Error('429 한도 초과: 잠시 후 다시 시도하거나 모델을 바꿔 보세요.');
+            throw new Error('API 오류 (' + res.status + '): 설정에서 키와 모델을 확인해 주세요.');
+          }
+
+          var data = await res.json();
+          var text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+          var parsed = JSON.parse(text);
+          if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('추출된 문항이 없어요.');
+
+          var items = parsed.map(function (x) {
+            return {
+              num: parseInt(x.num, 10),
+              type: x.type === 'mc' ? 'mc' : 'short',
+              answer: normalizeAnswer(x.answer)
+            };
+          }).filter(function (x) {
+            return !isNaN(x.num) && x.answer !== '';
+          }).sort(function (a, b) { return a.num - b.num; });
+
+          var newSet = {
+            id: 'set-' + Date.now(),
+            name: name,
+            items: items,
+            createdAt: new Date().toISOString().slice(0, 10)
+          };
+          state.sets.unshift(newSet);
+          state.selectedSetId = newSet.id;
+          pendingAiFiles = [];
+          unlockedSetId = null;
+          saveState();
+          showToast('총 ' + items.length + '문항 추출 완료 · 잠금 저장됨!');
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'AI 추출에 실패했어요.');
+        } finally {
+          render();
+        }
+      }
+
+      async function checkAvailableModels() {
+        if (!state.apiKey) {
+          showToast('먼저 API 키를 저장해 주세요.');
+          return;
+        }
+        var btn = document.getElementById('check-models-btn');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '조회 중...';
+        }
+        try {
+          var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(state.apiKey));
+          var data = await res.json();
+          if (!res.ok) throw new Error((data && data.error && data.error.message) || '조회 실패');
+          availableModels = (data.models || [])
+            .filter(function (m) {
+              return (m.supportedGenerationMethods || []).indexOf('generateContent') !== -1;
+            })
+            .map(function (m) { return m.name.replace(/^models\//, ''); })
+            .filter(function (n) { return n.indexOf('gemini') !== -1; });
+          showToast(availableModels.length + '개 모델을 확인했어요!');
+        } catch (err) {
+          showToast('모델 조회 실패: API 키를 확인해 주세요.');
+        } finally {
+          render();
+        }
+      }
+
+      function handleClickDelegation(e) {
+        var target = e.target.closest('[data-action]');
+        if (!target) return;
+        var action = target.getAttribute('data-action');
+
+        if (action === 'switch-tab') {
+          var tab = target.getAttribute('data-tab');
+          state.activeTab = tab;
+          if (tab !== 'vault') unlockedSetId = null;
+          saveState();
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        if (action === 'modal-cancel') {
+          closeConfirm(false);
+          return;
+        }
+        if (action === 'modal-ok') {
+          closeConfirm(true);
+          return;
+        }
+
+        if (action === 'run-grade') {
+          runGrading();
+          return;
+        }
+
+        if (action === 'mark-mc') {
+          var q = Number(target.getAttribute('data-q'));
+          var val = target.getAttribute('data-val');
+          var cur = state.responses[q] || { value: '', pass: false };
+          if (cur.value === val && !cur.pass) {
+            state.responses[q] = { value: '', pass: false };
+          } else {
+            state.responses[q] = { value: val, pass: false };
+          }
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'toggle-pass') {
+          var pq = Number(target.getAttribute('data-q'));
+          var pcur = state.responses[pq] || { value: '', pass: false };
+          state.responses[pq] = { value: pcur.pass ? pcur.value : '', pass: !pcur.pass };
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'toggle-qtype') {
+          var tq = Number(target.getAttribute('data-q'));
+          var set = getSelectedSet();
+          var baseItem = set && set.items.find(function (it) { return it.num === tq; });
+          var curType = state.typeOverrides[tq] || (baseItem ? baseItem.type : 'mc');
+          state.typeOverrides[tq] = curType === 'mc' ? 'short' : 'mc';
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'toggle-kbd') {
+          var kq = Number(target.getAttribute('data-q'));
+          state.inputModes[kq] = (state.inputModes[kq] || 'decimal') === 'decimal' ? 'text' : 'decimal';
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'toggle-reveal') {
+          var rq = Number(target.getAttribute('data-q'));
+          state.revealedNums[rq] = !state.revealedNums[rq];
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'set-range-all') {
+          state.rangeMode = 'all';
+          state.retryNums = [];
+          state.graded = false;
+          state.gradeResult = null;
+          state.revealedNums = {};
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'set-range-preset') {
+          state.rangeMode = 'range';
+          state.rangeStart = parseInt(target.getAttribute('data-start'), 10) || 1;
+          state.rangeEnd = parseInt(target.getAttribute('data-end'), 10) || 12;
+          state.retryNums = [];
+          state.graded = false;
+          state.gradeResult = null;
+          state.revealedNums = {};
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'apply-custom-range') {
+          var sEl = document.getElementById('range-start-input');
+          var eEl = document.getElementById('range-end-input');
+          state.rangeStart = Math.max(1, parseInt(sEl && sEl.value, 10) || 1);
+          state.rangeEnd = Math.max(1, parseInt(eEl && eEl.value, 10) || 12);
+          state.rangeMode = 'range';
+          state.retryNums = [];
+          state.graded = false;
+          state.gradeResult = null;
+          state.revealedNums = {};
+          saveState();
+          render();
+          showToast(state.rangeStart + '~' + state.rangeEnd + '번으로 범위를 적용했어요.');
+          return;
+        }
+
+        if (action === 'reset-omr') {
+          state.responses = {};
+          state.graded = false;
+          state.gradeResult = null;
+          state.revealedNums = {};
+          saveState();
+          render();
+          showToast('마킹을 초기화했어요.');
+          return;
+        }
+
+        if (action === 'retry-wrong') {
+          if (!state.gradeResult) return;
+          var targets = state.gradeResult.rows
+            .filter(function (r) { return r.status === 'X' || r.status === 'PASS'; })
+            .map(function (r) { return r.num; });
+          if (targets.length === 0) return;
+          state.rangeMode = 'retry';
+          state.retryNums = targets;
+          targets.forEach(function (n) { delete state.responses[n]; });
+          state.graded = false;
+          state.gradeResult = null;
+          state.revealedNums = {};
+          saveState();
+          render();
+          showToast('오답·패스 ' + targets.length + '문항만 모았어요!');
+          return;
+        }
+
+        if (action === 'pick-ai-photos') {
+          document.getElementById('ai-photo-input').click();
+          return;
+        }
+
+        if (action === 'run-ai-extract') {
+          runAiExtract();
+          return;
+        }
+
+        if (action === 'save-text-set') {
+          saveTextSet();
+          return;
+        }
+
+        if (action === 'use-set') {
+          var uid = target.getAttribute('data-id');
+          state.selectedSetId = uid;
+          state.rangeMode = 'all';
+          state.retryNums = [];
+          state.responses = {};
+          state.typeOverrides = {};
+          state.graded = false;
+          state.gradeResult = null;
+          state.revealedNums = {};
+          state.activeTab = 'grade';
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'toggle-unlock-set') {
+          var lid = target.getAttribute('data-id');
+          if (unlockedSetId === lid) {
+            unlockedSetId = null;
+            render();
+          } else {
+            openConfirm('정답 잠금 해제', '이 세트의 정답 목록이 화면에 표시됩니다. 잠금을 해제할까요?', function () {
+              unlockedSetId = lid;
+              render();
+            });
+          }
+          return;
+        }
+
+        if (action === 'delete-set') {
+          var did = target.getAttribute('data-id');
+          openConfirm('답지 삭제', '선택한 빠른답지 세트를 삭제할까요?', function () {
+            state.sets = state.sets.filter(function (s) { return s.id !== did; });
+            if (state.selectedSetId === did) {
+              state.selectedSetId = state.sets[0] ? state.sets[0].id : null;
+            }
+            saveState();
+            showToast('답지 세트를 삭제했어요.');
+            render();
+          });
+          return;
+        }
+
+        if (action === 'retry-history') {
+          var hid = target.getAttribute('data-id');
+          var h = state.history.find(function (x) { return x.id === hid; });
+          if (!h) return;
+          if (!state.sets.some(function (s) { return s.id === h.setId; })) {
+            showToast('해당 답지 세트가 삭제되어 불러올 수 없어요.');
+            return;
+          }
+          var hTargets = (h.wrongNums || []).concat(h.passNums || []).sort(function (a, b) { return a - b; });
+          state.selectedSetId = h.setId;
+          state.rangeMode = 'retry';
+          state.retryNums = hTargets;
+          state.responses = {};
+          state.graded = false;
+          state.gradeResult = null;
+          state.revealedNums = {};
+          state.activeTab = 'grade';
+          saveState();
+          render();
+          showToast('오답·패스 ' + hTargets.length + '문항을 불러왔어요!');
+          return;
+        }
+
+        if (action === 'clear-history') {
+          openConfirm('기록 전체 삭제', '저장된 모든 채점 기록을 삭제할까요?', function () {
+            state.history = [];
+            saveState();
+            render();
+          });
+          return;
+        }
+
+        if (action === 'save-api-key') {
+          var kEl = document.getElementById('api-key-input');
+          var kVal = kEl ? kEl.value.trim() : '';
+          if (!kVal) {
+            showToast('API 키를 입력해 주세요.');
+            return;
+          }
+          state.apiKey = kVal;
+          saveState();
+          showToast('API 키를 저장했어요.');
+          render();
+          return;
+        }
+
+        if (action === 'delete-api-key') {
+          openConfirm('API 키 삭제', '저장된 API 키를 삭제할까요?', function () {
+            state.apiKey = '';
+            saveState();
+            showToast('API 키를 삭제했어요.');
+            render();
+          });
+          return;
+        }
+
+        if (action === 'check-models') {
+          checkAvailableModels();
+          return;
+        }
+
+        if (action === 'export-json') {
+          var payload = {
+            exportedAt: new Date().toISOString(),
+            sets: state.sets,
+            history: state.history
+          };
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'omr_grader_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('백업 JSON을 저장했어요.');
+          return;
+        }
+
+        if (action === 'import-json') {
+          document.getElementById('json-import-input').click();
+          return;
+        }
+      }
+
+      function handleChangeDelegation(e) {
+        var target = e.target;
+        var action = target.getAttribute('data-action');
+        if (!action) return;
+
+        if (action === 'select-set') {
+          state.selectedSetId = target.value;
+          state.rangeMode = 'all';
+          state.retryNums = [];
+          state.responses = {};
+          state.typeOverrides = {};
+          state.graded = false;
+          state.gradeResult = null;
+          state.revealedNums = {};
+          saveState();
+          render();
+        } else if (action === 'toggle-hide-ans') {
+          state.hideAnswersOnGrade = !!target.checked;
+          saveState();
+          render();
+        } else if (action === 'select-model') {
+          state.model = target.value;
+          saveState();
+        } else if (action === 'edit-set-item') {
+          var sid = target.getAttribute('data-id');
+          var qn = Number(target.getAttribute('data-q'));
+          var s = state.sets.find(function (x) { return x.id === sid; });
+          var it = s && s.items.find(function (x) { return x.num === qn; });
+          if (it) {
+            it.answer = normalizeAnswer(target.value);
+            saveState();
+          }
+        }
+      }
+
+      function handleInputDelegation(e) {
+        var target = e.target;
+        if (target.getAttribute('data-action') === 'input-short') {
+          var q = Number(target.getAttribute('data-q'));
+          state.responses[q] = { value: target.value, pass: false };
+          saveState();
+        }
+      }
+
+      /***********************************************************************
+       * 6. INITIALIZATION
+       ***********************************************************************/
+      function initApp() {
+        try {
+          document.body.addEventListener('click', handleClickDelegation);
+          document.body.addEventListener('change', handleChangeDelegation);
+          document.body.addEventListener('input', handleInputDelegation);
+
+          var aiInput = document.getElementById('ai-photo-input');
+          if (aiInput) {
+            aiInput.addEventListener('change', function (e) {
+              pendingAiFiles = Array.prototype.slice.call(e.target.files || []);
+              e.target.value = '';
+              render();
+              if (pendingAiFiles.length > 0) {
+                showToast(pendingAiFiles.length + '장 선택됨. AI 추출·잠금 저장을 눌러주세요.');
+              }
+            });
+          }
+
+          var jsonInput = document.getElementById('json-import-input');
+          if (jsonInput) {
+            jsonInput.addEventListener('change', function (e) {
+              var file = e.target.files && e.target.files[0];
+              e.target.value = '';
+              if (!file) return;
+              var reader = new FileReader();
+              reader.onload = function () {
+                try {
+                  var parsed = JSON.parse(reader.result);
+                  if (Array.isArray(parsed.sets) && parsed.sets.length > 0) {
+                    state.sets = parsed.sets;
+                    state.selectedSetId = parsed.sets[0].id;
+                  }
+                  if (Array.isArray(parsed.history)) state.history = parsed.history;
+                  saveState();
+                  showToast('백업 데이터를 복원했어요!');
+                  render();
+                } catch (err) {
+                  showToast('올바른 백업 JSON 파일이 아니에요.');
+                }
+              };
+              reader.readAsText(file);
+            });
+          }
+
+          render();
+        } catch (err) {
+          console.error('initApp error:', err);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>

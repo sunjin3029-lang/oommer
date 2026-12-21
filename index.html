@@ -4,23 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>수능 OMR 자동 채점봇</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#d94668" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="수능 OMR 채점봇" />
+  <link rel="manifest" href="./manifest.json" />
+
   <style>
     :root {
-      --bg-page: #f5f3ee;
+      --bg-page: #f5f2ed;
       --bg-card: #ffffff;
-      --bg-sub: #f8f6f2;
-      --navy: #192235;
-      --navy-hover: #26334d;
-      --rose: #b83b4d;
-      --rose-dark: #972b3b;
-      --rose-soft: #fdf2f4;
-      --rose-border: #e8bfc5;
-      --ink: #14171f;
-      --text-main: #1d2432;
-      --text-muted: #667085;
-      --border: #e4dfd7;
+      --bg-sub: #f9f6f4;
+      --rose: #d94668;
+      --rose-dark: #be123c;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --graphite: #18181b;
+      --navy: #1e293b;
+      --text-main: #18181b;
+      --text-muted: #64748b;
+      --border: #e5e0db;
       --green: #15803d;
-      --green-bg: #ecfdf3;
+      --green-bg: #f0fdf4;
       --green-border: #bbf7d0;
       --red: #dc2626;
       --red-bg: #fef2f2;
@@ -65,10 +73,10 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: var(--navy);
+      background: linear-gradient(135deg, var(--rose-dark), var(--rose));
       color: #ffffff;
-      padding: 12px 16px;
-      box-shadow: 0 2px 10px rgba(25, 34, 53, 0.16);
+      padding: 12px 14px;
+      box-shadow: 0 2px 12px rgba(190, 18, 60, 0.22);
     }
     .header-inner {
       max-width: 640px;
@@ -76,7 +84,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
     .brand {
       display: flex;
@@ -88,19 +96,20 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      background: var(--rose);
-      color: #ffffff;
-      font-weight: 800;
+      background: #ffffff;
+      color: var(--rose-dark);
+      font-weight: 900;
       font-size: 12px;
       letter-spacing: 0.03em;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
     }
     .brand-title {
       margin: 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: -0.02em;
       white-space: nowrap;
@@ -110,27 +119,33 @@
     .brand-sub {
       margin: 1px 0 0;
       font-size: 11px;
-      color: #cbd5e1;
+      color: rgba(255, 255, 255, 0.88);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .lock-pill {
+    .header-install-btn {
       flex-shrink: 0;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 5px 10px;
+      padding: 7px 11px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      color: #fecdd3;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #ffffff;
+      color: var(--rose-dark);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .header-install-btn:active {
+      transform: scale(0.96);
     }
 
     /* Main Container */
     .app-main {
       max-width: 640px;
       margin: 0 auto;
-      padding: 14px 12px 148px;
+      padding: 12px 12px 150px;
     }
 
     /* Cards */
@@ -140,13 +155,13 @@
       border-radius: var(--radius-lg);
       padding: 14px;
       margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(25, 34, 53, 0.04);
+      box-shadow: 0 2px 8px rgba(24, 24, 27, 0.04);
     }
     .card-title {
       margin: 0 0 8px;
       font-size: 15px;
       font-weight: 800;
-      color: var(--navy);
+      color: var(--graphite);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -157,7 +172,7 @@
       font-size: 12px;
     }
 
-    /* Inputs & Selects */
+    /* Form Controls */
     .field-label {
       display: block;
       font-size: 12px;
@@ -177,14 +192,20 @@
     }
     .input:focus, .select:focus, .textarea:focus {
       outline: none;
-      border-color: var(--navy);
+      border-color: var(--rose);
       background: #ffffff;
     }
     .textarea {
       resize: vertical;
-      min-height: 76px;
+      min-height: 82px;
       font-weight: 500;
-      line-height: 1.5;
+      line-height: 1.45;
+    }
+    .json-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      min-height: 92px;
+      word-break: break-all;
     }
 
     /* Buttons */
@@ -203,11 +224,11 @@
       transform: scale(0.97);
     }
     .btn-primary {
-      background: var(--navy);
+      background: var(--graphite);
       color: #ffffff;
     }
     .btn-rose {
-      background: var(--rose);
+      background: var(--rose-dark);
       color: #ffffff;
     }
     .btn-sub {
@@ -256,13 +277,13 @@
       border: 1px solid var(--border);
     }
     .chip.active {
-      background: var(--navy);
+      background: var(--rose-dark);
       color: #ffffff;
-      border-color: var(--navy);
+      border-color: var(--rose-dark);
     }
     .chip.retry-chip {
       background: var(--rose-soft);
-      color: var(--rose);
+      color: var(--rose-dark);
       border-color: var(--rose-border);
     }
     .range-inputs {
@@ -272,7 +293,7 @@
       margin-top: 10px;
     }
     .range-num {
-      width: 68px;
+      width: 64px;
       text-align: center;
       padding: 7px 6px;
       border-radius: var(--radius-sm);
@@ -290,7 +311,7 @@
       gap: 8px;
       margin-top: 12px;
       padding-top: 10px;
-      border-top: 1px solid #efece6;
+      border-top: 1px solid #f0ece8;
     }
     .toggle-label {
       display: flex;
@@ -304,17 +325,17 @@
     .toggle-label input[type="checkbox"] {
       width: 18px;
       height: 18px;
-      accent-color: var(--rose);
+      accent-color: var(--rose-dark);
     }
 
     /* Summary Result Card */
     .summary-card {
-      background: var(--navy);
+      background: var(--graphite);
       color: #ffffff;
       border-radius: var(--radius-lg);
       padding: 16px;
       margin-bottom: 12px;
-      box-shadow: 0 6px 18px rgba(25, 34, 53, 0.18);
+      box-shadow: 0 6px 18px rgba(24, 24, 27, 0.2);
     }
     .summary-top {
       display: flex;
@@ -325,7 +346,7 @@
     }
     .summary-pct {
       font-size: 28px;
-      font-weight: 800;
+      font-weight: 900;
       color: #4ade80;
       line-height: 1.1;
     }
@@ -334,7 +355,7 @@
       gap: 8px;
     }
     .stat-box {
-      min-width: 52px;
+      min-width: 50px;
       text-align: center;
       padding: 6px 8px;
       border-radius: 10px;
@@ -354,10 +375,10 @@
     /* CSAT OMR Sheet */
     .omr-sheet {
       background: #ffffff;
-      border: 1.5px solid var(--rose-border);
+      border: 2px solid var(--rose);
       border-radius: var(--radius-lg);
       overflow: hidden;
-      box-shadow: 0 4px 14px rgba(184, 59, 77, 0.06);
+      box-shadow: 0 4px 16px rgba(217, 70, 104, 0.08);
     }
     .omr-header {
       background: var(--rose-soft);
@@ -372,11 +393,11 @@
       font-size: 13px;
       font-weight: 800;
       color: var(--rose-dark);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
     }
     .omr-row {
-      padding: 10px 10px;
-      border-bottom: 1px solid #f2e4e6;
+      padding: 10px;
+      border-bottom: 1px solid #fce7eb;
       transition: background-color 0.15s ease;
     }
     .omr-row:last-child {
@@ -392,10 +413,10 @@
       gap: 8px;
     }
     .q-col {
-      width: 44px;
+      width: 46px;
       flex-shrink: 0;
       text-align: center;
-      border-right: 1px solid #f0dfe2;
+      border-right: 1px solid #f7d9df;
       padding-right: 6px;
     }
     .q-num {
@@ -411,8 +432,8 @@
       font-weight: 700;
       padding: 2px 5px;
       border-radius: 4px;
-      background: #f5eef0;
-      color: #7c4d55;
+      background: #fff1f2;
+      color: #9f1239;
     }
     .q-type-btn.is-short {
       background: #e0e7ff;
@@ -427,7 +448,7 @@
       justify-content: center;
     }
 
-    /* 5-choice OMR Oval Bubbles (min 40px touch area) */
+    /* 5-Choice OMR Bubbles */
     .bubble-group {
       display: flex;
       align-items: center;
@@ -448,23 +469,22 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.1s ease, background-color 0.12s ease;
       user-select: none;
     }
     .omr-bubble:active {
       transform: scale(0.92);
     }
     .omr-bubble.marked {
-      background: var(--ink);
-      border-color: var(--ink);
+      background: var(--graphite);
+      border-color: var(--graphite);
       color: #ffffff;
-      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.2), 0 2px 6px rgba(20, 23, 31, 0.28);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.2), 0 2px 6px rgba(24, 24, 27, 0.3);
     }
     .omr-bubble.dimmed {
       opacity: 0.35;
     }
 
-    /* Short Answer OMR Box */
+    /* Short Answer Input */
     .short-wrap {
       display: flex;
       align-items: center;
@@ -477,9 +497,9 @@
       min-width: 0;
       height: 42px;
       border-radius: 10px;
-      border: 1.5px solid var(--rose-border);
+      border: 2px solid var(--rose-border);
       background: #fffdfd;
-      color: var(--ink);
+      color: var(--graphite);
       font-size: 16px;
       font-weight: 800;
       text-align: center;
@@ -487,9 +507,9 @@
     }
     .short-input:focus {
       outline: none;
-      border-color: var(--navy);
+      border-color: var(--rose-dark);
       background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(25, 34, 53, 0.12);
+      box-shadow: 0 0 0 3px rgba(217, 70, 104, 0.14);
     }
     .short-input:disabled {
       opacity: 0.45;
@@ -507,7 +527,7 @@
       flex-shrink: 0;
     }
 
-    /* Right Controls (Badge + Pass) */
+    /* Right Controls */
     .omr-right {
       display: flex;
       align-items: center;
@@ -530,7 +550,7 @@
 
     .pass-btn {
       height: 36px;
-      padding: 0 10px;
+      padding: 0 9px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 700;
@@ -547,7 +567,7 @@
     /* Spoiler Reveal Sub-row */
     .reveal-row {
       margin-top: 8px;
-      padding-left: 52px;
+      padding-left: 54px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -564,7 +584,7 @@
       font-weight: 800;
     }
 
-    /* Fixed Floating Grade CTA Bar (Only visible on OMR tab) */
+    /* Floating Grade CTA Bar */
     .grade-cta-bar {
       position: fixed;
       bottom: 66px;
@@ -572,7 +592,7 @@
       right: 0;
       z-index: 35;
       padding: 8px 12px;
-      background: linear-gradient(to top, rgba(245, 243, 238, 0.98) 70%, rgba(245, 243, 238, 0));
+      background: linear-gradient(to top, rgba(245, 242, 237, 0.98) 70%, rgba(245, 242, 237, 0));
       pointer-events: none;
     }
     .grade-cta-bar.hidden {
@@ -581,26 +601,24 @@
     .grade-cta-inner {
       max-width: 640px;
       margin: 0 auto;
-      display: flex;
-      gap: 8px;
       pointer-events: auto;
     }
     .grade-submit-btn {
-      flex: 1;
+      width: 100%;
       height: 48px;
       border-radius: 14px;
-      background: var(--navy);
+      background: var(--graphite);
       color: #ffffff;
       font-size: 15px;
       font-weight: 800;
-      box-shadow: 0 6px 16px rgba(25, 34, 53, 0.25);
+      box-shadow: 0 6px 16px rgba(24, 24, 27, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
     }
 
-    /* Fixed Bottom 4-Tab Nav */
+    /* Bottom 3-Tab Navigation */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -619,8 +637,8 @@
       width: 100%;
       max-width: 640px;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
     }
     .nav-btn {
       display: flex;
@@ -635,7 +653,7 @@
       color: var(--text-muted);
     }
     .nav-btn.active {
-      color: var(--rose);
+      color: var(--rose-dark);
       background: var(--rose-soft);
     }
     .nav-icon {
@@ -643,13 +661,13 @@
       line-height: 1;
     }
 
-    /* Modal & Toast (Strictly display:none when hidden) */
+    /* Modals & Toast */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.58);
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -659,20 +677,22 @@
     }
     .modal-box {
       width: 100%;
-      max-width: 320px;
+      max-width: 380px;
+      max-height: 86vh;
+      overflow-y: auto;
       background: #ffffff;
       border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+      padding: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
     }
     .modal-title {
       margin: 0 0 8px;
       font-size: 16px;
       font-weight: 800;
-      color: var(--navy);
+      color: var(--graphite);
     }
     .modal-msg {
-      margin: 0 0 16px;
+      margin: 0 0 14px;
       font-size: 13px;
       color: var(--text-muted);
       line-height: 1.5;
@@ -685,13 +705,13 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 70;
-      background: var(--navy);
+      background: var(--graphite);
       color: #ffffff;
       padding: 10px 16px;
       border-radius: 12px;
       font-size: 13px;
       font-weight: 700;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
       max-width: 90vw;
       text-align: center;
       pointer-events: none;
@@ -700,7 +720,7 @@
       display: block;
     }
 
-    /* Vault & History Extras */
+    /* Vault & Misc */
     .badge-tag {
       display: inline-block;
       padding: 3px 8px;
@@ -708,8 +728,7 @@
       font-size: 11px;
       font-weight: 700;
     }
-    .tag-red { background: var(--red-bg); color: var(--red); }
-    .tag-gray { background: var(--gray-bg); color: #475569; }
+    .tag-rose { background: var(--rose-soft); color: var(--rose-dark); }
     .tag-green { background: var(--green-bg); color: var(--green); }
     .answer-grid {
       display: grid;
@@ -742,16 +761,14 @@
       font-size: 12px;
       font-weight: 700;
     }
-    .model-list-box {
-      margin-top: 8px;
-      max-height: 140px;
-      overflow-y: auto;
+    .pwa-step {
       background: var(--bg-sub);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 12px;
-      font-family: monospace;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
     }
     .hidden-input {
       display: none;
@@ -770,14 +787,16 @@
           <p class="brand-sub">스포일러 방지 · 0토큰 로컬 채점</p>
         </div>
       </div>
-      <div class="lock-pill">🔒 정답 잠금</div>
+      <button type="button" class="header-install-btn" data-action="install-pwa">
+        <span>📲</span><span>앱 설치</span>
+      </button>
     </div>
   </header>
 
-  <!-- Main View Container -->
+  <!-- Main Content -->
   <main id="app-main" class="app-main"></main>
 
-  <!-- Fixed Bottom Grade Button (Shown only on OMR tab) -->
+  <!-- Floating Grade Button (OMR Tab only) -->
   <div id="grade-cta-bar" class="grade-cta-bar">
     <div class="grade-cta-inner">
       <button type="button" class="grade-submit-btn" data-action="run-grade">
@@ -787,7 +806,7 @@
     </div>
   </div>
 
-  <!-- Fixed Bottom 4-Tab Navigation -->
+  <!-- Fixed Bottom 3-Tab Navigation -->
   <nav id="bottom-nav" class="bottom-nav">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-btn" data-action="switch-tab" data-tab="grade">
@@ -796,20 +815,17 @@
       <button type="button" class="nav-btn" data-action="switch-tab" data-tab="vault">
         <span class="nav-icon">🗂️</span><span>답지함</span>
       </button>
-      <button type="button" class="nav-btn" data-action="switch-tab" data-tab="history">
-        <span class="nav-icon">📊</span><span>오답 기록</span>
-      </button>
       <button type="button" class="nav-btn" data-action="switch-tab" data-tab="settings">
-        <span class="nav-icon">⚙️</span><span>설정</span>
+        <span class="nav-icon">⚙️</span><span>설정/백업</span>
       </button>
     </div>
   </nav>
 
   <!-- Hidden File Inputs -->
   <input type="file" id="ai-photo-input" class="hidden-input" accept="image/*" multiple />
-  <input type="file" id="json-import-input" class="hidden-input" accept="application/json" />
+  <input type="file" id="json-import-input" class="hidden-input" accept=".json,application/json" />
 
-  <!-- Custom Confirm Modal -->
+  <!-- Confirm Modal -->
   <div id="confirm-modal" class="modal-backdrop">
     <div class="modal-box">
       <h3 id="confirm-title" class="modal-title">확인</h3>
@@ -821,6 +837,33 @@
     </div>
   </div>
 
+  <!-- PWA Install Guide & File Generator Modal -->
+  <div id="pwa-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 class="modal-title" style="margin:0;">📲 크롬 앱 설치 안내</h3>
+        <button type="button" class="btn btn-sub btn-sm" data-action="close-pwa-modal">닫기</button>
+      </div>
+      <div class="pwa-step">
+        <strong>1. 안드로이드 크롬에서 바로 설치</strong><br/>
+        GitHub Pages 주소로 접속 후, 크롬 우측 상단 <strong>⋮ 메뉴 → "앱 설치"</strong> 또는 <strong>"홈 화면에 추가"</strong>를 누르면 앱처럼 바로 실행됩니다.
+      </div>
+      <div class="pwa-step">
+        <strong>2. 원클릭 설치 배너 활성화 (선택)</strong><br/>
+        GitHub 저장소에 <code>index.html</code>과 같은 폴더에 아래 2개 파일을 함께 올리면, 상단 <b>📲 앱 설치</b> 버튼으로 즉시 설치 팝업이 뜹니다.
+        <div class="row-gap" style="margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-sm flex-1" data-action="download-manifest">⬇️ manifest.json</button>
+          <button type="button" class="btn btn-sub btn-sm" data-action="copy-manifest">복사</button>
+        </div>
+        <div class="row-gap" style="margin-top:6px;">
+          <button type="button" class="btn btn-primary btn-sm flex-1" data-action="download-sw">⬇️ sw.js</button>
+          <button type="button" class="btn btn-sub btn-sm" data-action="copy-sw">복사</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-rose btn-block" data-action="close-pwa-modal">확인</button>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast"></div>
 
@@ -829,7 +872,7 @@
       'use strict';
 
       /***********************************************************************
-       * 1. SAFE STORAGE (Memory fallback if localStorage throws SecurityError)
+       * 1. SAFE STORAGE (In-memory fallback for sandboxed iframes)
        ***********************************************************************/
       var memoryStore = {};
       var safeStorage = {
@@ -846,38 +889,125 @@
           } catch (e) {
             memoryStore[key] = String(val);
           }
-        },
-        removeItem: function (key) {
-          try {
-            window.localStorage.removeItem(key);
-          } catch (e) {
-            delete memoryStore[key];
-          }
         }
       };
 
-      var STORAGE_KEY = 'csat_omr_grader_v2';
+      var STORAGE_KEY = 'csat_omr_grader_v3';
       var CIRCLE_MAP = { '①': '1', '②': '2', '③': '3', '④': '4', '⑤': '5' };
       var NUM_TO_CIRCLE = { '1': '①', '2': '②', '3': '③', '4': '④', '5': '⑤' };
 
       /***********************************************************************
-       * 2. BUILT-IN PRESET & STATE
+       * 2. PWA ICON GENERATOR, MANIFEST & SERVICE WORKER TEMPLATES
+       ***********************************************************************/
+      var deferredPrompt = null;
+
+      function generatePwaIconDataUrl() {
+        try {
+          var c = document.createElement('canvas');
+          c.width = 192;
+          c.height = 192;
+          var ctx = c.getContext('2d');
+          // Rose background with rounded corners
+          ctx.fillStyle = '#d94668';
+          ctx.fillRect(0, 0, 192, 192);
+          // White inner card
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(24, 24, 144, 144);
+          // Header bar
+          ctx.fillStyle = '#be123c';
+          ctx.fillRect(24, 24, 144, 42);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 24px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('OMR', 96, 46);
+          // 3 OMR bubbles (middle filled)
+          var xs = [54, 96, 138];
+          for (var i = 0; i < xs.length; i++) {
+            ctx.beginPath();
+            ctx.arc(xs[i], 116, 16, 0, Math.PI * 2);
+            if (i === 1) {
+              ctx.fillStyle = '#18181b';
+              ctx.fill();
+            } else {
+              ctx.strokeStyle = '#d94668';
+              ctx.lineWidth = 4;
+              ctx.stroke();
+            }
+          }
+          return c.toDataURL('image/png');
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function attachDynamicIcons() {
+        var iconUrl = generatePwaIconDataUrl();
+        if (!iconUrl) return;
+        var fav = document.createElement('link');
+        fav.rel = 'icon';
+        fav.type = 'image/png';
+        fav.href = iconUrl;
+        document.head.appendChild(fav);
+
+        var apple = document.createElement('link');
+        apple.rel = 'apple-touch-icon';
+        apple.href = iconUrl;
+        document.head.appendChild(apple);
+      }
+
+      function getManifestString() {
+        return JSON.stringify({
+          name: '수능 OMR 자동 채점봇',
+          short_name: 'OMR 채점봇',
+          start_url: './index.html',
+          display: 'standalone',
+          background_color: '#f5f2ed',
+          theme_color: '#d94668',
+          description: '스포일러 방지 수능 OMR 자동 채점봇'
+        }, null, 2);
+      }
+
+      function getServiceWorkerString() {
+        return "const CACHE_NAME = 'omr-grader-v1';\n" +
+          "self.addEventListener('install', (e) => {\n" +
+          "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./', './index.html'])));\n" +
+          "  self.skipWaiting();\n" +
+          "});\n" +
+          "self.addEventListener('fetch', (e) => {\n" +
+          "  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));\n" +
+          "});\n";
+      }
+
+      function registerServiceWorkerSafely() {
+        try {
+          if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+            navigator.serviceWorker.register('./sw.js').catch(function () {});
+          }
+        } catch (e) {
+          // Silent fallback
+        }
+      }
+
+      /***********************************************************************
+       * 3. PRE-LOADED ANSWER KEY & STATE
        ***********************************************************************/
       function createBuiltInPreset() {
-        var raw = [
-          [1, 'mc', '2'], [2, 'short', '12'], [3, 'mc', '2'], [4, 'mc', '3'], [5, 'mc', '4'],
-          [6, 'mc', '1'], [7, 'mc', '3'], [8, 'mc', '3'], [9, 'mc', '4'], [10, 'mc', '2'],
-          [11, 'mc', '1'], [12, 'mc', '2'], [13, 'mc', '3'], [14, 'mc', '2'], [15, 'mc', '5'],
-          [16, 'short', '4'], [17, 'mc', '5'], [18, 'mc', '5'], [19, 'mc', '2'], [20, 'mc', '4'],
-          [21, 'mc', '3'], [22, 'short', '19'], [23, 'mc', '5'], [24, 'mc', '4'], [25, 'short', '25'],
-          [26, 'mc', '2'], [27, 'mc', '1'], [28, 'mc', '4'], [29, 'mc', '3'], [30, 'mc', '3'],
-          [31, 'mc', '1'], [32, 'mc', '5'], [33, 'mc', '2'], [34, 'short', '125'], [35, 'short', '14'],
-          [36, 'mc', '5'], [37, 'mc', '4'], [38, 'mc', '2'], [39, 'mc', '2']
-        ];
+        var shortSet = { 2: true, 16: true, 22: true, 25: true, 34: true, 35: true };
+        var raw = {
+          1: '2', 2: '12', 3: '2', 4: '3', 5: '4', 6: '1', 7: '3', 8: '3', 9: '4', 10: '2',
+          11: '1', 12: '2', 13: '3', 14: '2', 15: '5', 16: '4', 17: '5', 18: '5', 19: '2', 20: '4',
+          21: '3', 22: '19', 23: '5', 24: '4', 25: '25', 26: '2', 27: '1', 28: '4', 29: '3', 30: '3',
+          31: '1', 32: '5', 33: '2', 34: '125', 35: '14', 36: '5', 37: '4', 38: '2', 39: '2'
+        };
+        var items = Object.keys(raw).map(function (k) {
+          var n = Number(k);
+          return { num: n, type: shortSet[n] ? 'short' : 'mcq', answer: raw[k] };
+        });
         return {
           id: 'preset-sibaljeom-ch1-step1',
           name: '시발점 대수 워크북 Ch1 STEP1 (Theme 1~4)',
-          items: raw.map(function (r) { return { num: r[0], type: r[1], answer: r[2] }; }),
+          items: items,
           createdAt: '기본 내장'
         };
       }
@@ -893,9 +1023,9 @@
           rangeEnd: 12,
           retryNums: [],
           hideAnswersOnGrade: true,
-          responses: {}, // { [num]: { value: '', pass: false } }
-          typeOverrides: {}, // { [num]: 'mc' | 'short' }
-          inputModes: {}, // { [num]: 'decimal' | 'text' }
+          responses: {},
+          typeOverrides: {},
+          inputModes: {},
           graded: false,
           gradeResult: null,
           revealedNums: {},
@@ -908,7 +1038,6 @@
       var state = loadState();
       var unlockedSetId = null;
       var pendingAiFiles = [];
-      var availableModels = [];
       var confirmCallback = null;
       var toastTimer = null;
 
@@ -917,8 +1046,7 @@
           var raw = safeStorage.getItem(STORAGE_KEY);
           if (!raw) return createDefaultState();
           var parsed = JSON.parse(raw);
-          var def = createDefaultState();
-          var merged = Object.assign({}, def, parsed);
+          var merged = Object.assign({}, createDefaultState(), parsed);
           if (!Array.isArray(merged.sets) || merged.sets.length === 0) {
             var p = createBuiltInPreset();
             merged.sets = [p];
@@ -933,9 +1061,7 @@
       function saveState() {
         try {
           safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          // Ignore storage error
-        }
+        } catch (e) {}
       }
 
       function getSelectedSet() {
@@ -946,7 +1072,7 @@
       }
 
       /***********************************************************************
-       * 3. HELPERS (ESCAPE, NORMALIZE, TOAST, MODAL)
+       * 4. HELPERS (ESCAPE, NORMALIZE, COPY, DOWNLOAD, TOAST, MODAL)
        ***********************************************************************/
       function escapeHtml(str) {
         return String(str === null || str === undefined ? '' : str)
@@ -973,7 +1099,7 @@
       }
 
       function formatDisplayAnswer(item) {
-        if (item.type === 'mc' && NUM_TO_CIRCLE[item.answer]) {
+        if (item.type === 'mcq' && NUM_TO_CIRCLE[item.answer]) {
           return NUM_TO_CIRCLE[item.answer] + ' (' + item.answer + ')';
         }
         return item.answer;
@@ -987,25 +1113,83 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           el.classList.remove('show');
-        }, 2500);
+        }, 2600);
       }
 
       function openConfirm(title, msg, onOk) {
-        var modal = document.getElementById('confirm-modal');
         document.getElementById('confirm-title').textContent = title;
         document.getElementById('confirm-msg').textContent = msg;
         confirmCallback = onOk;
-        modal.classList.add('open');
+        document.getElementById('confirm-modal').classList.add('open');
       }
 
       function closeConfirm(isOk) {
-        var modal = document.getElementById('confirm-modal');
-        modal.classList.remove('open');
+        document.getElementById('confirm-modal').classList.remove('open');
         var cb = confirmCallback;
         confirmCallback = null;
-        if (isOk && typeof cb === 'function') {
-          cb();
+        if (isOk && typeof cb === 'function') cb();
+      }
+
+      /* 100% Reliable File Download (3000ms delayed revoke for Android Chrome) */
+      function downloadTextFile(filename, text, mimeType) {
+        try {
+          var blob = new Blob([text], { type: mimeType || 'application/json;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () {
+            if (a.parentNode) a.parentNode.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 3000);
+          return true;
+        } catch (e) {
+          return false;
         }
+      }
+
+      /* 100% Reliable Copy (execCommand fallback + navigator.clipboard) */
+      function copyTextReliable(text, successMsg) {
+        var fallbackCopy = function () {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (ok) {
+              showToast(successMsg || '클립보드에 복사했어요!');
+            } else {
+              showToast('자동 복사 실패: 아래 텍스트 상자에서 직접 복사해 주세요.');
+            }
+          } catch (err) {
+            showToast('아래 텍스트 상자에서 직접 선택해 복사해 주세요.');
+          }
+        };
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(successMsg || '클립보드에 복사했어요!');
+          }).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function getBackupJsonString() {
+        return JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          sets: state.sets,
+          history: state.history
+        }, null, 2);
       }
 
       function getVisibleItems(set) {
@@ -1027,17 +1211,15 @@
       }
 
       /***********************************************************************
-       * 4. RENDERING
+       * 5. RENDERING
        ***********************************************************************/
       function render() {
-        // Update bottom nav active state
         var navBtns = document.querySelectorAll('#bottom-nav .nav-btn');
         for (var i = 0; i < navBtns.length; i++) {
           var isAct = navBtns[i].getAttribute('data-tab') === state.activeTab;
           navBtns[i].classList.toggle('active', isAct);
         }
 
-        // Show/hide fixed bottom grade CTA bar
         var ctaBar = document.getElementById('grade-cta-bar');
         if (ctaBar) {
           ctaBar.classList.toggle('hidden', state.activeTab !== 'grade' || !getSelectedSet());
@@ -1050,8 +1232,6 @@
           main.innerHTML = renderGradeTab();
         } else if (state.activeTab === 'vault') {
           main.innerHTML = renderVaultTab();
-        } else if (state.activeTab === 'history') {
-          main.innerHTML = renderHistoryTab();
         } else if (state.activeTab === 'settings') {
           main.innerHTML = renderSettingsTab();
         }
@@ -1085,13 +1265,10 @@
           presetsHtml += '<button type="button" class="chip ' + (state.rangeMode === 'range' && state.rangeStart === 26 && state.rangeEnd === maxNum ? 'active' : '') + '" data-action="set-range-preset" data-start="26" data-end="' + maxNum + '">26~' + maxNum + '번</button>';
         }
         if (state.rangeMode === 'retry') {
-          presetsHtml += '<span class="chip retry-chip">오답·패스 재도전 (' + items.length + ')</span>';
+          presetsHtml += '<span class="chip retry-chip">틀린 문제 재도전 (' + items.length + ')</span>';
         }
 
-        var html = '';
-
-        // Top Filter Card
-        html += '<section class="card">' +
+        var html = '<section class="card">' +
           '<label class="field-label" for="set-select">빠른답지 세트</label>' +
           '<select id="set-select" class="select" data-action="select-set">' +
             state.sets.map(function (s) {
@@ -1116,7 +1293,6 @@
           '</div>' +
         '</section>';
 
-        // Summary Card after grading
         if (state.graded && state.gradeResult) {
           var gr = state.gradeResult;
           var retryCount = gr.wrongCount + gr.passCount;
@@ -1133,12 +1309,11 @@
               '</div>' +
             '</div>' +
             (retryCount > 0
-              ? '<button type="button" class="btn btn-rose btn-block" style="margin-top:12px;" data-action="retry-wrong">🔄 오답·패스만 다시 풀기 (' + retryCount + '문항)</button>'
+              ? '<button type="button" class="btn btn-rose btn-block" style="margin-top:12px;" data-action="retry-wrong">🔄 틀린 문제만 다시 풀기 (' + retryCount + '문항)</button>'
               : '<div style="margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:#86efac;">🎉 채점한 문항을 모두 맞혔어요!</div>') +
           '</section>';
         }
 
-        // OMR Sheet
         html += '<section class="omr-sheet">' +
           '<div class="omr-header">' +
             '<span class="omr-header-title">수능 OMR 답안 표기란 (' + items.length + '문항)</span>' +
@@ -1180,7 +1355,7 @@
         }
 
         var inputHtml = '';
-        if (effectiveType === 'mc') {
+        if (effectiveType === 'mcq') {
           inputHtml = '<div class="bubble-group">' +
             ['1', '2', '3', '4', '5'].map(function (n) {
               var marked = (!isPass && resp.value === n) ? ' marked' : '';
@@ -1193,9 +1368,9 @@
             '<input type="text" class="short-input" inputmode="' + inputMode + '" ' +
               'data-action="input-short" data-q="' + item.num + '" ' +
               'value="' + escapeHtml(isPass ? '' : resp.value) + '" ' +
-              'placeholder="' + (isPass ? '패스됨' : '단답형 입력') + '" ' +
+              'placeholder="' + (isPass ? '패스됨' : '주관식 답 입력') + '" ' +
               (isPass ? 'disabled' : '') + ' />' +
-            '<button type="button" class="kbd-toggle" data-action="toggle-kbd" data-q="' + item.num + '" title="숫자/문자 키보드 전환">' +
+            '<button type="button" class="kbd-toggle" data-action="toggle-kbd" data-q="' + item.num + '">' +
               (inputMode === 'decimal' ? '123' : '가/분수') +
             '</button>' +
           '</div>';
@@ -1210,7 +1385,7 @@
                   ? '<button type="button" class="btn btn-sub btn-sm" data-action="toggle-reveal" data-q="' + item.num + '">숨기기</button>'
                   : '')
               : '<span class="muted">정답 숨김 상태</span>' +
-                '<button type="button" class="btn btn-sub btn-sm" style="color:var(--rose);border-color:var(--rose-border);" data-action="toggle-reveal" data-q="' + item.num + '">👁️ 정답 보기</button>') +
+                '<button type="button" class="btn btn-sub btn-sm" style="color:var(--rose-dark);border-color:var(--rose-border);" data-action="toggle-reveal" data-q="' + item.num + '">👁️ 정답 보기</button>') +
           '</div>';
         }
 
@@ -1218,8 +1393,8 @@
           '<div class="omr-main-line">' +
             '<div class="q-col">' +
               '<span class="q-num">' + item.num + '</span>' +
-              '<button type="button" class="q-type-btn ' + (effectiveType === 'short' ? 'is-short' : '') + '" data-action="toggle-qtype" data-q="' + item.num + '" title="객관식/주관식 전환">' +
-                (effectiveType === 'short' ? '주관식' : '객관식') +
+              '<button type="button" class="q-type-btn ' + (effectiveType === 'short' ? 'is-short' : '') + '" data-action="toggle-qtype" data-q="' + item.num + '">' +
+                (effectiveType === 'short' ? '주관식' : '5지선다') +
               '</button>' +
             '</div>' +
             '<div class="omr-input-area">' + inputHtml + '</div>' +
@@ -1234,38 +1409,33 @@
 
       /* TAB 2: VAULT */
       function renderVaultTab() {
-        var html = '';
-
-        // 1. AI Photo Extraction
-        html += '<section class="card">' +
-          '<h2 class="card-title"><span>📸 빠른답지 사진 AI 자동 추출</span><span class="badge-tag tag-red">정답 숨김 저장</span></h2>' +
-          '<p class="muted" style="margin:0 0 10px;">빠른답지 사진을 올리면 번호·유형(객관식/주관식)·정답을 추출해 화면에 띄우지 않고 즉시 잠금 저장합니다.</p>' +
+        var html = '<section class="card">' +
+          '<h2 class="card-title"><span>📸 빠른답지 사진 AI 추출</span><span class="badge-tag tag-rose">정답 숨김 저장</span></h2>' +
+          '<p class="muted" style="margin:0 0 10px;">빠른답지 사진을 올리면 번호·유형(5지선다/주관식)·정답을 추출해 화면에 띄우지 않고 즉시 잠금 저장합니다.</p>' +
           '<input type="text" id="ai-set-name" class="input" placeholder="세트명 (예: 시발점 대수 Ch1 STEP2)" style="margin-bottom:8px;" />' +
           '<div class="row-gap">' +
             '<button type="button" class="btn btn-sub flex-1" data-action="pick-ai-photos">🖼️ 사진 선택 (' + pendingAiFiles.length + '장)</button>' +
-            '<button type="button" id="ai-extract-btn" class="btn btn-rose flex-1" data-action="run-ai-extract">✨ AI 추출·잠금 저장</button>' +
+            '<button type="button" id="ai-extract-btn" class="btn btn-rose flex-1" data-action="run-ai-extract">✨ AI 추출·잠금</button>' +
           '</div>' +
         '</section>';
 
-        // 2. Manual / Text Bulk Input
         html += '<section class="card">' +
-          '<h2 class="card-title"><span>⌨️ 텍스트 일괄 등록 (0토큰)</span></h2>' +
-          '<p class="muted" style="margin:0 0 8px;">형식1: <code>1:2, 2:12, 3:2, 16:4s</code> (정답이 1~5인 주관식은 뒤에 <b>s</b> 붙임)<br/>형식2: <code>2 12 2 3 4</code> (공백 구분 시 1번부터 자동 배정, 1~5 외 숫자는 자동 주관식)</p>' +
+          '<h2 class="card-title"><span>⌨️ 텍스트 빠른 등록 (0토큰)</span></h2>' +
+          '<p class="muted" style="margin:0 0 8px;">예: <code>1:2 2:12 3:2 16:4s</code> (정답이 1~5인 주관식은 뒤에 <b>s</b>) 또는 줄바꿈 입력</p>' +
           '<input type="text" id="text-set-name" class="input" placeholder="세트명 (예: 2026 6월 모평 수학)" style="margin-bottom:8px;" />' +
-          '<textarea id="text-set-body" class="textarea" placeholder="예: 1:2, 2:12, 3:2, 4:3, 5:4 또는 2 12 2 3 4"></textarea>' +
+          '<textarea id="text-set-body" class="textarea" placeholder="1:2 2:12 3:2 4:3 5:4"></textarea>' +
           '<button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" data-action="save-text-set">잠금 저장하기</button>' +
         '</section>';
 
-        // 3. Saved Sets List
         html += '<div class="muted" style="font-weight:800;margin:14px 4px 8px;">저장된 빠른답지 (' + state.sets.length + '개)</div>';
         html += state.sets.map(function (s) {
-          var mcCount = s.items.filter(function (it) { return it.type === 'mc'; }).length;
+          var mcCount = s.items.filter(function (it) { return it.type === 'mcq'; }).length;
           var shortCount = s.items.length - mcCount;
           var isUnlocked = unlockedSetId === s.id;
           return '<section class="card">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">' +
               '<div style="min-width:0;">' +
-                '<div style="font-weight:800;font-size:14px;color:var(--navy);">' + escapeHtml(s.name) + '</div>' +
+                '<div style="font-weight:800;font-size:14px;">' + escapeHtml(s.name) + '</div>' +
                 '<div class="muted" style="margin-top:2px;">총 ' + s.items.length + '문항 (객관식 ' + mcCount + ' · 주관식 ' + shortCount + ') · ' + escapeHtml(s.createdAt || '') + '</div>' +
               '</div>' +
               '<button type="button" class="btn btn-danger btn-sm" data-action="delete-set" data-id="' + escapeHtml(s.id) + '">삭제</button>' +
@@ -1280,7 +1450,7 @@
                 '<div class="answer-grid">' +
                   s.items.map(function (it) {
                     return '<div class="answer-cell">' +
-                      '<span style="color:var(--rose);">' + it.num + (it.type === 'short' ? '주' : '') + '</span>' +
+                      '<span style="color:var(--rose-dark);">' + it.num + (it.type === 'short' ? '주' : '') + '</span>' +
                       '<input type="text" data-action="edit-set-item" data-id="' + escapeHtml(s.id) + '" data-q="' + it.num + '" value="' + escapeHtml(it.answer) + '" />' +
                     '</div>';
                   }).join('') +
@@ -1293,89 +1463,66 @@
         return html;
       }
 
-      /* TAB 3: HISTORY */
-      function renderHistoryTab() {
-        var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px;">' +
-          '<span style="font-size:14px;font-weight:800;color:var(--navy);">오답 및 채점 기록 (' + state.history.length + ')</span>' +
-          (state.history.length > 0 ? '<button type="button" class="btn btn-danger btn-sm" data-action="clear-history">전체 삭제</button>' : '') +
-        '</div>';
-
-        if (state.history.length === 0) {
-          html += '<div class="card" style="text-align:center;padding:32px 16px;" class="muted">' +
-            '<p class="muted" style="margin:0;">아직 채점 기록이 없어요.<br/>OMR 채점 탭에서 채점하면 자동으로 기록됩니다.</p>' +
-          '</div>';
-          return html;
-        }
-
-        html += state.history.map(function (h) {
-          var retryCnt = (h.wrongNums ? h.wrongNums.length : 0) + (h.passNums ? h.passNums.length : 0);
-          return '<section class="card">' +
-            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">' +
-              '<div style="min-width:0;">' +
-                '<div class="muted">' + escapeHtml(h.date) + ' · ' + escapeHtml(h.rangeLabel) + '</div>' +
-                '<div style="font-weight:800;font-size:14px;color:var(--navy);margin-top:2px;">' + escapeHtml(h.setName) + '</div>' +
-              '</div>' +
-              '<span class="badge-tag tag-red" style="font-size:13px;flex-shrink:0;">' + h.accuracy + '% (' + h.correctCount + '/' + h.solvedCount + ')</span>' +
-            '</div>' +
-            '<div class="row-gap" style="margin-bottom:10px;">' +
-              (h.wrongNums && h.wrongNums.length ? '<span class="badge-tag tag-red">오답: ' + h.wrongNums.join(', ') + '번</span>' : '') +
-              (h.passNums && h.passNums.length ? '<span class="badge-tag tag-gray">패스: ' + h.passNums.join(', ') + '번</span>' : '') +
-              (retryCnt === 0 ? '<span class="badge-tag tag-green">전 문항 정답!</span>' : '') +
-            '</div>' +
-            (retryCnt > 0 ? '<button type="button" class="btn btn-primary btn-sm btn-block" data-action="retry-history" data-id="' + escapeHtml(h.id) + '">🔄 오답·패스 ' + retryCnt + '문항 다시 풀기</button>' : '') +
-          '</section>';
-        }).join('');
-
-        return html;
-      }
-
-      /* TAB 4: SETTINGS */
+      /* TAB 3: SETTINGS & BACKUP */
       function renderSettingsTab() {
         var masked = state.apiKey
           ? state.apiKey.slice(0, 6) + '••••••••' + state.apiKey.slice(-4)
           : '미등록';
+        var backupStr = getBackupJsonString();
 
         return '<section class="card" style="background:var(--rose-soft);border-color:var(--rose-border);">' +
-            '<div style="font-size:13px;font-weight:800;color:var(--rose-dark);margin-bottom:4px;">⚡ 100% 로컬 자동 채점 (0토큰)</div>' +
-            '<div style="font-size:12px;color:var(--text-main);">OMR 마킹과 채점은 API를 전혀 쓰지 않습니다. API 키는 답지함에서 빠른답지 사진을 AI로 추출할 때만 사용됩니다.</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+              '<div>' +
+                '<div style="font-size:14px;font-weight:800;color:var(--rose-dark);">📲 크롬 앱으로 설치하기</div>' +
+                '<div class="muted" style="color:#881337;">홈 화면에 설치해 일반 앱처럼 전체화면으로 실행하세요.</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-rose btn-sm" data-action="install-pwa" style="flex-shrink:0;">앱 설치</button>' +
+            '</div>' +
           '</section>' +
+
           '<section class="card">' +
-            '<h2 class="card-title"><span>🔑 Gemini API 키</span></h2>' +
+            '<h2 class="card-title"><span>💾 JSON 백업 (다운로드 + 복사)</span></h2>' +
+            '<p class="muted" style="margin:0 0 10px;">모바일 크롬·프리뷰 어디서나 안전하게 백업할 수 있습니다.</p>' +
+            '<div class="row-gap" style="margin-bottom:10px;">' +
+              '<button type="button" class="btn btn-primary flex-1" data-action="export-json-file">⬇️ JSON 파일 다운로드</button>' +
+              '<button type="button" class="btn btn-rose flex-1" data-action="copy-json-text">📋 JSON 텍스트 복사 (1탭)</button>' +
+            '</div>' +
+            '<label class="field-label" for="backup-readonly-text">백업 JSON 미리보기 (직접 선택·복사 가능)</label>' +
+            '<textarea id="backup-readonly-text" class="textarea json-box" readonly>' + escapeHtml(backupStr) + '</textarea>' +
+          '</section>' +
+
+          '<section class="card">' +
+            '<h2 class="card-title"><span>📥 JSON 복원 (파일 + 붙여넣기)</span></h2>' +
+            '<button type="button" class="btn btn-sub btn-block" style="margin-bottom:10px;" data-action="import-json-file">📂 JSON 파일 불러오기</button>' +
+            '<label class="field-label" for="restore-paste-text">또는 JSON 텍스트 붙여넣기 복원</label>' +
+            '<textarea id="restore-paste-text" class="textarea json-box" placeholder="복사해 둔 백업 JSON 텍스트를 여기에 붙여넣으세요..."></textarea>' +
+            '<button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" data-action="restore-json-text">✅ 붙여넣은 JSON으로 복원</button>' +
+          '</section>' +
+
+          '<section class="card">' +
+            '<h2 class="card-title"><span>🔑 Gemini API 키 & 모델 (사진 추출용)</span></h2>' +
+            '<p class="muted" style="margin:0 0 8px;">OMR 채점은 0토큰이며, 키는 답지함에서 사진 추출 시에만 사용됩니다.</p>' +
             '<div style="display:flex;justify-content:space-between;background:var(--bg-sub);padding:8px 12px;border-radius:10px;font-size:12px;margin-bottom:8px;">' +
               '<span class="muted">현재 키</span>' +
               '<span style="font-family:monospace;font-weight:700;">' + escapeHtml(masked) + '</span>' +
             '</div>' +
-            '<div class="row-gap">' +
+            '<div class="row-gap" style="margin-bottom:10px;">' +
               '<input type="password" id="api-key-input" class="input flex-1" placeholder="AIza... API 키 입력" />' +
               '<button type="button" class="btn btn-primary btn-sm" data-action="save-api-key">저장</button>' +
               (state.apiKey ? '<button type="button" class="btn btn-danger btn-sm" data-action="delete-api-key">삭제</button>' : '') +
             '</div>' +
-          '</section>' +
-          '<section class="card">' +
-            '<h2 class="card-title"><span>🤖 AI 추출 모델 설정</span></h2>' +
-            '<select id="model-select" class="select" data-action="select-model" style="margin-bottom:8px;">' +
+            '<label class="field-label" for="model-select">AI 추출 모델</label>' +
+            '<select id="model-select" class="select" data-action="select-model">' +
               '<option value="gemini-3.5-flash-lite" ' + (state.model === 'gemini-3.5-flash-lite' ? 'selected' : '') + '>gemini-3.5-flash-lite (기본 · 무료 500회/일)</option>' +
               '<option value="gemini-helium" ' + (state.model === 'gemini-helium' ? 'selected' : '') + '>gemini-helium (무료 20회/일)</option>' +
               '<option value="gemini-4-hydrogen" ' + (state.model === 'gemini-4-hydrogen' ? 'selected' : '') + '>gemini-4-hydrogen (무료 20회/일)</option>' +
               '<option value="gemini-3.8-flash" ' + (state.model === 'gemini-3.8-flash' ? 'selected' : '') + '>gemini-3.8-flash (무료 20회/일)</option>' +
             '</select>' +
-            '<button type="button" id="check-models-btn" class="btn btn-sub btn-block btn-sm" data-action="check-models">🔍 내 키로 모델 목록 조회 테스트</button>' +
-            (availableModels.length > 0
-              ? '<div class="model-list-box">' + availableModels.map(function (m) { return '<div>' + escapeHtml(m) + '</div>'; }).join('') + '</div>'
-              : '') +
-          '</section>' +
-          '<section class="card">' +
-            '<h2 class="card-title"><span>💾 데이터 JSON 백업 / 복원</span></h2>' +
-            '<p class="muted" style="margin:0 0 10px;">저장된 빠른답지와 오답 기록을 파일로 백업하거나 복원합니다.</p>' +
-            '<div class="row-gap">' +
-              '<button type="button" class="btn btn-sub flex-1" data-action="export-json">⬇️ JSON 백업</button>' +
-              '<button type="button" class="btn btn-sub flex-1" data-action="import-json">⬆️ JSON 복원</button>' +
-            '</div>' +
           '</section>';
       }
 
       /***********************************************************************
-       * 5. ACTIONS & EVENT DELEGATION
+       * 6. CORE ACTIONS
        ***********************************************************************/
       function runGrading() {
         var set = getSelectedSet();
@@ -1386,8 +1533,6 @@
         var correctCount = 0;
         var wrongCount = 0;
         var passCount = 0;
-        var wrongNums = [];
-        var passNums = [];
 
         items.forEach(function (item) {
           var resp = state.responses[item.num] || { value: '', pass: false };
@@ -1396,7 +1541,6 @@
 
           if (resp.pass) {
             passCount++;
-            passNums.push(item.num);
             rows.push({ num: item.num, status: 'PASS' });
           } else {
             solvedCount++;
@@ -1405,7 +1549,6 @@
               rows.push({ num: item.num, status: 'O' });
             } else {
               wrongCount++;
-              wrongNums.push(item.num);
               rows.push({ num: item.num, status: 'X' });
             }
           }
@@ -1428,35 +1571,30 @@
           accuracy: accuracy
         };
 
-        var nums = rows.map(function (r) { return r.num; });
-        var minN = Math.min.apply(null, nums);
-        var maxN = Math.max.apply(null, nums);
-        var rangeLabel = state.rangeMode === 'retry'
-          ? '재도전 (' + rows.length + '문항)'
-          : minN + '~' + maxN + '번 (' + rows.length + '문항)';
-
-        var now = new Date();
-        var pad = function (n) { return String(n).padStart(2, '0'); };
-        var dateStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-
-        state.history.unshift({
-          id: 'hist-' + Date.now(),
-          date: dateStr,
-          setId: set.id,
-          setName: set.name,
-          rangeLabel: rangeLabel,
-          solvedCount: solvedCount,
-          correctCount: correctCount,
-          accuracy: accuracy,
-          wrongNums: wrongNums,
-          passNums: passNums
-        });
-        if (state.history.length > 50) state.history.pop();
-
         saveState();
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         showToast('채점 완료! 푼 ' + solvedCount + '문항 중 ' + correctCount + '개 정답 (' + accuracy + '%)');
+      }
+
+      function applyRestoredJson(jsonStr) {
+        try {
+          var parsed = JSON.parse(jsonStr);
+          if (!parsed || !Array.isArray(parsed.sets) || parsed.sets.length === 0) {
+            showToast('유효한 OMR 백업 JSON 형식이 아니에요.');
+            return;
+          }
+          state.sets = parsed.sets;
+          state.selectedSetId = parsed.sets[0].id;
+          if (Array.isArray(parsed.history)) state.history = parsed.history;
+          state.graded = false;
+          state.gradeResult = null;
+          saveState();
+          render();
+          showToast('백업 데이터(' + parsed.sets.length + '개 답지)를 복원했어요!');
+        } catch (e) {
+          showToast('JSON 문법 오류입니다. 전체 텍스트가 복사되었는지 확인해 주세요.');
+        }
       }
 
       function saveTextSet() {
@@ -1483,9 +1621,9 @@
               var forcedShort = /s$/i.test(rawAns) && rawAns.length > 1;
               if (forcedShort) rawAns = rawAns.slice(0, -1).trim();
               var norm = normalizeAnswer(rawAns);
-              var isMc = !forcedShort && /^[1-5]$/.test(norm);
+              var isMcq = !forcedShort && /^[1-5]$/.test(norm);
               if (!isNaN(num) && norm) {
-                items.push({ num: num, type: isMc ? 'mc' : 'short', answer: norm });
+                items.push({ num: num, type: isMcq ? 'mcq' : 'short', answer: norm });
               }
             });
           });
@@ -1495,15 +1633,15 @@
             var forcedShort = /s$/i.test(tok) && tok.length > 1;
             var cleanTok = forcedShort ? tok.slice(0, -1) : tok;
             var norm = normalizeAnswer(cleanTok);
-            var isMc = !forcedShort && /^[1-5]$/.test(norm);
+            var isMcq = !forcedShort && /^[1-5]$/.test(norm);
             if (norm) {
-              items.push({ num: idx + 1, type: isMc ? 'mc' : 'short', answer: norm });
+              items.push({ num: idx + 1, type: isMcq ? 'mcq' : 'short', answer: norm });
             }
           });
         }
 
         if (items.length === 0) {
-          showToast('형식을 확인해 주세요. (예: 1:2, 2:12, 3:2)');
+          showToast('형식을 확인해 주세요. (예: 1:2 2:12 3:2)');
           return;
         }
 
@@ -1548,7 +1686,7 @@
 
       async function runAiExtract() {
         if (!state.apiKey) {
-          showToast('설정 탭에서 Gemini API 키를 먼저 저장해 주세요.');
+          showToast('설정/백업 탭에서 Gemini API 키를 먼저 저장해 주세요.');
           state.activeTab = 'settings';
           saveState();
           render();
@@ -1562,16 +1700,13 @@
         var nameEl = document.getElementById('ai-set-name');
         var name = (nameEl && nameEl.value.trim()) || ('AI 추출 답지 ' + new Date().toISOString().slice(5, 10));
         var btn = document.getElementById('ai-extract-btn');
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = '추출 중...';
-        }
+        if (btn) { btn.disabled = true; btn.textContent = '추출 중...'; }
 
         try {
           var parts = [{
             text: '이 수학 빠른답지 이미지에서 모든 문항의 번호와 정답을 JSON 배열로만 추출하세요.\n' +
-              '원문자(①②③④⑤)는 type:"mc", answer:"1"~"5"로 저장하고, 그 외 숫자·수식·단답형은 type:"short"로 저장하세요.\n' +
-              '예시: [{"num":1,"type":"mc","answer":"2"},{"num":2,"type":"short","answer":"12"}]'
+              '원문자(①②③④⑤)는 type:"mcq", answer:"1"~"5"로 저장하고, 그 외 숫자·수식·단답형은 type:"short"로 저장하세요.\n' +
+              '예시: [{"num":1,"type":"mcq","answer":"2"},{"num":2,"type":"short","answer":"12"}]'
           }];
           for (var i = 0; i < pendingAiFiles.length; i++) {
             var b64 = await fileToBase64Jpeg(pendingAiFiles[i]);
@@ -1592,7 +1727,7 @@
 
           if (!res.ok) {
             if (res.status === 429) throw new Error('429 한도 초과: 잠시 후 다시 시도하거나 모델을 바꿔 보세요.');
-            throw new Error('API 오류 (' + res.status + '): 설정에서 키와 모델을 확인해 주세요.');
+            throw new Error('API 오류 (' + res.status + '): API 키와 모델을 확인해 주세요.');
           }
 
           var data = await res.json();
@@ -1603,7 +1738,7 @@
           var items = parsed.map(function (x) {
             return {
               num: parseInt(x.num, 10),
-              type: x.type === 'mc' ? 'mc' : 'short',
+              type: (x.type === 'mcq' || x.type === 'mc') ? 'mcq' : 'short',
               answer: normalizeAnswer(x.answer)
             };
           }).filter(function (x) {
@@ -1629,72 +1764,70 @@
         }
       }
 
-      async function checkAvailableModels() {
-        if (!state.apiKey) {
-          showToast('먼저 API 키를 저장해 주세요.');
-          return;
-        }
-        var btn = document.getElementById('check-models-btn');
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = '조회 중...';
-        }
-        try {
-          var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(state.apiKey));
-          var data = await res.json();
-          if (!res.ok) throw new Error((data && data.error && data.error.message) || '조회 실패');
-          availableModels = (data.models || [])
-            .filter(function (m) {
-              return (m.supportedGenerationMethods || []).indexOf('generateContent') !== -1;
-            })
-            .map(function (m) { return m.name.replace(/^models\//, ''); })
-            .filter(function (n) { return n.indexOf('gemini') !== -1; });
-          showToast(availableModels.length + '개 모델을 확인했어요!');
-        } catch (err) {
-          showToast('모델 조회 실패: API 키를 확인해 주세요.');
-        } finally {
-          render();
-        }
-      }
-
-      function handleClickDelegation(e) {
+      /***********************************************************************
+       * 7. EVENT DELEGATION
+       ***********************************************************************/
+      function handleClick(e) {
         var target = e.target.closest('[data-action]');
         if (!target) return;
         var action = target.getAttribute('data-action');
 
         if (action === 'switch-tab') {
-          var tab = target.getAttribute('data-tab');
-          state.activeTab = tab;
-          if (tab !== 'vault') unlockedSetId = null;
+          state.activeTab = target.getAttribute('data-tab');
+          if (state.activeTab !== 'vault') unlockedSetId = null;
           saveState();
           render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
 
-        if (action === 'modal-cancel') {
-          closeConfirm(false);
-          return;
-        }
-        if (action === 'modal-ok') {
-          closeConfirm(true);
+        if (action === 'install-pwa') {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then(function () {
+              deferredPrompt = null;
+            }).catch(function () {});
+          } else {
+            document.getElementById('pwa-modal').classList.add('open');
+          }
           return;
         }
 
-        if (action === 'run-grade') {
-          runGrading();
+        if (action === 'close-pwa-modal') {
+          document.getElementById('pwa-modal').classList.remove('open');
           return;
         }
+
+        if (action === 'download-manifest') {
+          downloadTextFile('manifest.json', getManifestString(), 'application/manifest+json');
+          showToast('manifest.json 다운로드 시작!');
+          return;
+        }
+        if (action === 'copy-manifest') {
+          copyTextReliable(getManifestString(), 'manifest.json 내용을 복사했어요!');
+          return;
+        }
+        if (action === 'download-sw') {
+          downloadTextFile('sw.js', getServiceWorkerString(), 'application/javascript');
+          showToast('sw.js 다운로드 시작!');
+          return;
+        }
+        if (action === 'copy-sw') {
+          copyTextReliable(getServiceWorkerString(), 'sw.js 내용을 복사했어요!');
+          return;
+        }
+
+        if (action === 'modal-cancel') { closeConfirm(false); return; }
+        if (action === 'modal-ok') { closeConfirm(true); return; }
+        if (action === 'run-grade') { runGrading(); return; }
 
         if (action === 'mark-mc') {
           var q = Number(target.getAttribute('data-q'));
           var val = target.getAttribute('data-val');
           var cur = state.responses[q] || { value: '', pass: false };
-          if (cur.value === val && !cur.pass) {
-            state.responses[q] = { value: '', pass: false };
-          } else {
-            state.responses[q] = { value: val, pass: false };
-          }
+          state.responses[q] = (cur.value === val && !cur.pass)
+            ? { value: '', pass: false }
+            : { value: val, pass: false };
           saveState();
           render();
           return;
@@ -1712,9 +1845,9 @@
         if (action === 'toggle-qtype') {
           var tq = Number(target.getAttribute('data-q'));
           var set = getSelectedSet();
-          var baseItem = set && set.items.find(function (it) { return it.num === tq; });
-          var curType = state.typeOverrides[tq] || (baseItem ? baseItem.type : 'mc');
-          state.typeOverrides[tq] = curType === 'mc' ? 'short' : 'mc';
+          var base = set && set.items.find(function (it) { return it.num === tq; });
+          var curType = state.typeOverrides[tq] || (base ? base.type : 'mcq');
+          state.typeOverrides[tq] = curType === 'mcq' ? 'short' : 'mcq';
           saveState();
           render();
           return;
@@ -1772,7 +1905,7 @@
           state.revealedNums = {};
           saveState();
           render();
-          showToast(state.rangeStart + '~' + state.rangeEnd + '번으로 범위를 적용했어요.');
+          showToast(state.rangeStart + '~' + state.rangeEnd + '번으로 적용했어요.');
           return;
         }
 
@@ -1801,7 +1934,7 @@
           state.revealedNums = {};
           saveState();
           render();
-          showToast('오답·패스 ' + targets.length + '문항만 모았어요!');
+          showToast('틀린·패스 ' + targets.length + '문항만 모았어요!');
           return;
         }
 
@@ -1809,20 +1942,11 @@
           document.getElementById('ai-photo-input').click();
           return;
         }
-
-        if (action === 'run-ai-extract') {
-          runAiExtract();
-          return;
-        }
-
-        if (action === 'save-text-set') {
-          saveTextSet();
-          return;
-        }
+        if (action === 'run-ai-extract') { runAiExtract(); return; }
+        if (action === 'save-text-set') { saveTextSet(); return; }
 
         if (action === 'use-set') {
-          var uid = target.getAttribute('data-id');
-          state.selectedSetId = uid;
+          state.selectedSetId = target.getAttribute('data-id');
           state.rangeMode = 'all';
           state.retryNums = [];
           state.responses = {};
@@ -1864,45 +1988,39 @@
           return;
         }
 
-        if (action === 'retry-history') {
-          var hid = target.getAttribute('data-id');
-          var h = state.history.find(function (x) { return x.id === hid; });
-          if (!h) return;
-          if (!state.sets.some(function (s) { return s.id === h.setId; })) {
-            showToast('해당 답지 세트가 삭제되어 불러올 수 없어요.');
-            return;
-          }
-          var hTargets = (h.wrongNums || []).concat(h.passNums || []).sort(function (a, b) { return a - b; });
-          state.selectedSetId = h.setId;
-          state.rangeMode = 'retry';
-          state.retryNums = hTargets;
-          state.responses = {};
-          state.graded = false;
-          state.gradeResult = null;
-          state.revealedNums = {};
-          state.activeTab = 'grade';
-          saveState();
-          render();
-          showToast('오답·패스 ' + hTargets.length + '문항을 불러왔어요!');
+        if (action === 'export-json-file') {
+          var d = new Date();
+          var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+          var ok = downloadTextFile('omr-backup-' + ymd + '.json', getBackupJsonString(), 'application/json;charset=utf-8');
+          showToast(ok ? 'omr-backup-' + ymd + '.json 다운로드를 시작했어요!' : '다운로드가 차단되었습니다. 옆의 JSON 텍스트 복사를 이용해 주세요.');
           return;
         }
 
-        if (action === 'clear-history') {
-          openConfirm('기록 전체 삭제', '저장된 모든 채점 기록을 삭제할까요?', function () {
-            state.history = [];
-            saveState();
-            render();
-          });
+        if (action === 'copy-json-text') {
+          copyTextReliable(getBackupJsonString(), '백업 JSON 텍스트를 클립보드에 복사했어요!');
+          return;
+        }
+
+        if (action === 'import-json-file') {
+          document.getElementById('json-import-input').click();
+          return;
+        }
+
+        if (action === 'restore-json-text') {
+          var ta = document.getElementById('restore-paste-text');
+          var val = ta ? ta.value.trim() : '';
+          if (!val) {
+            showToast('복원할 JSON 텍스트를 먼저 붙여넣어 주세요.');
+            return;
+          }
+          applyRestoredJson(val);
           return;
         }
 
         if (action === 'save-api-key') {
           var kEl = document.getElementById('api-key-input');
           var kVal = kEl ? kEl.value.trim() : '';
-          if (!kVal) {
-            showToast('API 키를 입력해 주세요.');
-            return;
-          }
+          if (!kVal) { showToast('API 키를 입력해 주세요.'); return; }
           state.apiKey = kVal;
           saveState();
           showToast('API 키를 저장했어요.');
@@ -1919,36 +2037,9 @@
           });
           return;
         }
-
-        if (action === 'check-models') {
-          checkAvailableModels();
-          return;
-        }
-
-        if (action === 'export-json') {
-          var payload = {
-            exportedAt: new Date().toISOString(),
-            sets: state.sets,
-            history: state.history
-          };
-          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = 'omr_grader_backup_' + new Date().toISOString().slice(0, 10) + '.json';
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast('백업 JSON을 저장했어요.');
-          return;
-        }
-
-        if (action === 'import-json') {
-          document.getElementById('json-import-input').click();
-          return;
-        }
       }
 
-      function handleChangeDelegation(e) {
+      function handleChange(e) {
         var target = e.target;
         var action = target.getAttribute('data-action');
         if (!action) return;
@@ -1983,7 +2074,7 @@
         }
       }
 
-      function handleInputDelegation(e) {
+      function handleInput(e) {
         var target = e.target;
         if (target.getAttribute('data-action') === 'input-short') {
           var q = Number(target.getAttribute('data-q'));
@@ -1993,56 +2084,48 @@
       }
 
       /***********************************************************************
-       * 6. INITIALIZATION
+       * 8. BOOT
        ***********************************************************************/
       function initApp() {
-        try {
-          document.body.addEventListener('click', handleClickDelegation);
-          document.body.addEventListener('change', handleChangeDelegation);
-          document.body.addEventListener('input', handleInputDelegation);
+        attachDynamicIcons();
+        registerServiceWorkerSafely();
 
-          var aiInput = document.getElementById('ai-photo-input');
-          if (aiInput) {
-            aiInput.addEventListener('change', function (e) {
-              pendingAiFiles = Array.prototype.slice.call(e.target.files || []);
-              e.target.value = '';
-              render();
-              if (pendingAiFiles.length > 0) {
-                showToast(pendingAiFiles.length + '장 선택됨. AI 추출·잠금 저장을 눌러주세요.');
-              }
-            });
-          }
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+        });
 
-          var jsonInput = document.getElementById('json-import-input');
-          if (jsonInput) {
-            jsonInput.addEventListener('change', function (e) {
-              var file = e.target.files && e.target.files[0];
-              e.target.value = '';
-              if (!file) return;
-              var reader = new FileReader();
-              reader.onload = function () {
-                try {
-                  var parsed = JSON.parse(reader.result);
-                  if (Array.isArray(parsed.sets) && parsed.sets.length > 0) {
-                    state.sets = parsed.sets;
-                    state.selectedSetId = parsed.sets[0].id;
-                  }
-                  if (Array.isArray(parsed.history)) state.history = parsed.history;
-                  saveState();
-                  showToast('백업 데이터를 복원했어요!');
-                  render();
-                } catch (err) {
-                  showToast('올바른 백업 JSON 파일이 아니에요.');
-                }
-              };
-              reader.readAsText(file);
-            });
-          }
+        document.body.addEventListener('click', handleClick);
+        document.body.addEventListener('change', handleChange);
+        document.body.addEventListener('input', handleInput);
 
-          render();
-        } catch (err) {
-          console.error('initApp error:', err);
+        var aiInput = document.getElementById('ai-photo-input');
+        if (aiInput) {
+          aiInput.addEventListener('change', function (e) {
+            pendingAiFiles = Array.prototype.slice.call(e.target.files || []);
+            e.target.value = '';
+            render();
+            if (pendingAiFiles.length > 0) {
+              showToast(pendingAiFiles.length + '장 선택됨. AI 추출·잠금을 눌러주세요.');
+            }
+          });
         }
+
+        var jsonInput = document.getElementById('json-import-input');
+        if (jsonInput) {
+          jsonInput.addEventListener('change', function (e) {
+            var file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+              applyRestoredJson(reader.result);
+            };
+            reader.readAsText(file);
+          });
+        }
+
+        render();
       }
 
       if (document.readyState === 'loading') {

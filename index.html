@@ -783,6 +783,46 @@
     .note-chip.is-pass { background: var(--gray-bg); border-color: #cbd5e1; color: #475569; }
     .note-chip.is-done { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
     .note-chip small { font-weight: 700; opacity: 0.8; }
+    button.note-chip { cursor: pointer; }
+    button.note-chip:active { transform: scale(0.96); }
+    .note-chip.is-guess { background: #faf5ff; border-color: #e9d5ff; color: #7e22ce; }
+    .memo-line {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 7px 0;
+      border-top: 1px solid #f0ece8;
+      font-size: 13px;
+    }
+    .memo-line b { color: var(--rose-dark); margin-right: 6px; }
+    .conf-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      padding-left: 54px;
+    }
+    .conf-btn {
+      flex: 1;
+      max-width: 78px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .conf-btn:disabled { opacity: 0.4; }
+    .conf-btn.on-s { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+    .conf-btn.on-u { background: #b45309; border-color: #b45309; color: #ffffff; }
+    .conf-btn.on-g { background: #7e22ce; border-color: #7e22ce; color: #ffffff; }
+    .summary-real {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 13px;
+      line-height: 1.6;
+    }
     .log-line {
       display: flex;
       justify-content: space-between;
@@ -914,6 +954,28 @@
     </div>
   </div>
 
+  <!-- Ask-AI Prompt Modal (copies or shares a prompt; no API call) -->
+  <div id="ask-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h3 id="ask-title" class="modal-title" style="margin:0;"></h3>
+        <button type="button" class="btn btn-sub btn-sm" data-action="close-ask">닫기</button>
+      </div>
+      <div id="ask-kinds" class="chip-row" style="margin:0 0 10px;"></div>
+      <textarea id="ask-prompt" class="textarea" style="min-height:170px;font-size:13px;" aria-label="AI에게 보낼 프롬프트"></textarea>
+      <p id="ask-tip" class="muted" style="margin:6px 0 10px;"></p>
+      <div class="row-gap">
+        <button type="button" class="btn btn-sub flex-1" data-action="copy-ask">📋 복사</button>
+        <button type="button" class="btn btn-rose flex-1" data-action="share-ask">📤 공유</button>
+      </div>
+      <label class="field-label" for="ask-memo" style="margin-top:16px;">AI가 준 기록용 한 줄 (직접 써도 돼요)</label>
+      <div class="row-gap">
+        <input type="text" id="ask-memo" class="input flex-1" placeholder="예: 판별식 조건을 빠뜨림" />
+        <button type="button" class="btn btn-primary btn-sm" data-action="save-memo">저장</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast"></div>
 
@@ -944,6 +1006,8 @@
 
       var STORAGE_KEY = 'csat_omr_grader_v3';
       var CIRCLE_MAP = { '①': '1', '②': '2', '③': '3', '④': '4', '⑤': '5' };
+      // Confidence marked while solving: sure, unsure, guessed.
+      var CONF = [['s', '확실'], ['u', '애매'], ['g', '찍음']];
       var NUM_TO_CIRCLE = { '1': '①', '2': '②', '3': '③', '4': '④', '5': '⑤' };
 
       /***********************************************************************
@@ -1091,6 +1155,7 @@
           rangeEnd: 12,
           retryNums: [],
           hideAnswersOnGrade: true,
+          showConf: true,
           responses: {},
           typeOverrides: {},
           inputModes: {},
@@ -1100,7 +1165,7 @@
           editedAfterGrade: false,
           seenNums: {},   // answers already shown this attempt: later fixes are not logged
           loggedNums: {}, // what was last logged per question, so re-grading never logs twice
-          history: [],    // [{ at, setId, rows: [{ n, v, p }] }], oldest first
+          history: [],    // [{ at, setId, rows: [{ n, v, p, c }] }], oldest first; c = confidence
           apiKey: '',
           model: 'gemini-3.5-flash-lite'
         };
@@ -1110,6 +1175,7 @@
       var unlockedSetId = null;
       var pendingAiFiles = [];
       var aiBusy = false;
+      var ask = null; // question open in the ask modal: { setId, num, kind }
       var drafts = { 'ai-set-name': '', 'text-set-name': '', 'text-set-body': '' };
       var confirmCallback = null;
       var toastTimer = null;
@@ -1143,6 +1209,127 @@
           if (state.sets[i].id === state.selectedSetId) return state.sets[i];
         }
         return state.sets[0] || null;
+      }
+
+      var EXTRACT_PROMPT = [
+        '이 빠른답지 사진에서 모든 문항의 번호와 정답을 뽑아줘.',
+        '설명 없이 아래 형식으로 한 줄로만 출력해.',
+        '1:2 2:12 3:5 16:4s',
+        '- 객관식(①~⑤)은 숫자 1~5로 써.',
+        '- 주관식인데 답이 1~5면 뒤에 s를 붙여.',
+        '- 분수는 1/2처럼 써.',
+        '- 흐려서 안 보이는 번호는 추측하지 말고 빼고, 다음 줄에 그 번호만 따로 알려줘.',
+        '- 번호가 다시 1번부터 시작하는 부분이 있으면 줄을 바꿔서 따로 써줘.'
+      ].join('\n');
+
+      var ASK_KINDS = {
+        hint: {
+          label: '힌트만',
+          tip: '보낼 때 문제 사진을 함께 첨부하세요.',
+          lines: [
+            '정답과 전체 풀이는 내가 달라고 할 때까지 알려주지 마.',
+            '1. 이 문제가 어떤 개념을 묻는지 한 줄로 말해줘.',
+            '2. 첫 줄에 무엇을 하면 되는지 힌트를 하나만 줘.',
+            '3. 내가 답하면 맞는지 봐주고, 다음 힌트도 하나씩만 줘.'
+          ]
+        },
+        check: {
+          label: '내 풀이 진단',
+          tip: '보낼 때 문제 사진과 내 풀이 사진을 함께 첨부하세요.',
+          lines: [
+            '내 풀이 사진도 같이 보낼게. 처음으로 잘못된 줄을 찾아서 왜 잘못됐는지 알려줘.',
+            '단순 실수인지, 개념을 잘못 알고 있는 건지도 구분해줘.',
+            '글씨가 안 보이면 추측하지 말고 나한테 물어봐.',
+            '그다음은 내가 다시 풀 테니 정답은 말하지 마.'
+          ]
+        },
+        teach: {
+          label: '거꾸로 과외',
+          tip: '보낼 때 문제 사진을 함께 첨부하세요. 음성으로 설명하면 더 좋아요.',
+          lines: [
+            '지금부터 내가 선생님이고, 너는 이 개념을 처음 배우는 학생이야.',
+            '내가 설명하면 이해가 안 되는 곳을 한 번에 하나씩 "왜요?"라고 물어봐.',
+            '내 설명이 틀리거나 건너뛴 곳이 있으면 그 부분을 더 파고들어.',
+            '같은 곳에서 세 번 막히면 그때만 짧게 알려줘.',
+            '먼저 "이 문제는 어떻게 시작해요?"라고 물어봐.'
+          ]
+        }
+      };
+
+      /* Never includes the correct answer, so sending it does not spoil the question. */
+      function buildAskPrompt(set, item, last, kind) {
+        var situation = '이 문제를 다시 확인하고 싶어.';
+        if (last && last.status === 'PASS') {
+          situation = '못 풀고 넘긴 문제야.';
+        } else if (last && last.status === 'X') {
+          var shown = item.type === 'mcq' && NUM_TO_CIRCLE[last.value] ? NUM_TO_CIRCLE[last.value] : last.value;
+          situation = '내가 쓴 답은 ' + shown + '인데 틀렸어.' +
+            (last.conf === 's' ? ' 풀 때는 맞았다고 확신했어.' : last.conf === 'g' ? ' 사실 찍은 답이야.' : '');
+        } else if (last && last.conf === 'g') {
+          situation = '찍어서 맞힌 문제라 제대로는 몰라.';
+        }
+        return [
+          '나는 수능을 준비하는 학생이야. 첨부한 사진은 "' + set.name + '" ' + item.num + '번 문제야.',
+          situation,
+          ''
+        ].concat(ASK_KINDS[kind].lines, [
+          '',
+          '내가 "끝"이라고 하면 아래 형식으로 딱 한 줄만 써줘. 정답은 쓰지 마.',
+          item.num + ': 막힌 이유와 다시 볼 개념 (40자 이내)'
+        ]).join('\n');
+      }
+
+      /* Accepts "7: text" or "7번: text" for question 7, or plain text. */
+      function parseMemo(raw, num) {
+        var lines = String(raw).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+        var text = lines.join(' ');
+        var m = text.match(/^(\d+)\s*번?\s*[:：]\s*(.+)$/);
+        if (m && Number(m[1]) === num) text = m[2];
+        return text.slice(0, 120);
+      }
+
+      function getLastAttempt(set, item) {
+        for (var i = state.history.length - 1; i >= 0; i--) {
+          var h = state.history[i];
+          if (h.setId !== set.id) continue;
+          var row = h.rows.find(function (r) { return r.n === item.num; });
+          if (row) return { status: judge(item, row.v, row.p), value: row.v, conf: row.c };
+        }
+        return null;
+      }
+
+      function openAsk(setId, num, kind) {
+        var set = state.sets.find(function (s) { return s.id === setId; });
+        var item = set && set.items.find(function (it) { return it.num === num; });
+        if (!item) return;
+        var last = getLastAttempt(set, item);
+        var reopened = !!ask && ask.setId === setId && ask.num === num;
+        kind = kind || (last && last.status === 'X' && last.conf === 's' ? 'check' : 'hint');
+        ask = { setId: setId, num: num, kind: kind };
+        document.getElementById('ask-title').textContent = '💬 ' + num + '번 AI에게 물어보기';
+        document.getElementById('ask-kinds').innerHTML = Object.keys(ASK_KINDS).map(function (k) {
+          return '<button type="button" class="chip ' + (k === kind ? 'active' : '') + '" data-action="ask-kind" data-kind="' + k + '">' + ASK_KINDS[k].label + '</button>';
+        }).join('');
+        document.getElementById('ask-prompt').value = buildAskPrompt(set, item, last, kind);
+        document.getElementById('ask-tip').textContent = '📎 ' + ASK_KINDS[kind].tip;
+        if (!reopened) document.getElementById('ask-memo').value = (set.memos && set.memos[num]) || '';
+        document.getElementById('ask-modal').classList.add('open');
+      }
+
+      function closeAsk() {
+        ask = null;
+        document.getElementById('ask-modal').classList.remove('open');
+      }
+
+      function sharePrompt(text) {
+        if (typeof navigator.share !== 'function') {
+          copyTextReliable(text, '공유를 지원하지 않아 복사했어요. AI 앱에 붙여넣으세요.');
+          return;
+        }
+        navigator.share({ text: text }).catch(function (err) {
+          if (err && err.name === 'AbortError') return; // the user closed the share sheet
+          copyTextReliable(text, '공유가 안 돼서 복사했어요. AI 앱에 붙여넣으세요.');
+        });
       }
 
       /* Marks and results belong to one answer key, so every key change goes through here. */
@@ -1180,7 +1367,11 @@
         return list.filter(function (s) {
           return s && s.id && Array.isArray(s.items);
         }).map(function (s) {
-          return Object.assign({}, s, { id: String(s.id), items: buildItems(s.items).items });
+          var memos = {};
+          Object.keys(s.memos || {}).forEach(function (n) {
+            if (/^\d+$/.test(n) && s.memos[n]) memos[n] = String(s.memos[n]).slice(0, 120);
+          });
+          return Object.assign({}, s, { id: String(s.id), items: buildItems(s.items).items, memos: memos });
         }).filter(function (s) { return s.items.length > 0; });
       }
 
@@ -1476,6 +1667,10 @@
             '</label>' +
             '<button type="button" class="btn btn-sub btn-sm" data-action="reset-omr">초기화</button>' +
           '</div>' +
+          '<label class="toggle-label" style="margin-top:10px;">' +
+            '<input type="checkbox" data-action="toggle-conf" ' + (state.showConf ? 'checked' : '') + ' />' +
+            '<span>확실 / 애매 / 찍음 표시하기</span>' +
+          '</label>' +
         '</section>';
 
         html += renderSummary();
@@ -1498,10 +1693,39 @@
         return html;
       }
 
+      function getConf(num) {
+        return (state.responses[num] || {}).c || '';
+      }
+
+      function numsWith(status, conf) {
+        return state.gradeResult.rows.filter(function (r) {
+          return r.status === status && getConf(r.num) === conf;
+        }).map(function (r) { return r.num; });
+      }
+
+      /* Wrong, passed, and right only by guessing. */
+      function getRetryNums() {
+        return state.gradeResult.rows.filter(function (r) {
+          return r.status !== 'O' || getConf(r.num) === 'g';
+        }).map(function (r) { return r.num; });
+      }
+
       function renderSummary() {
         if (!state.graded || !state.gradeResult) return '';
         var gr = state.gradeResult;
-        var retryCount = gr.wrongCount + gr.passCount;
+        var retryCount = getRetryNums().length;
+        var guessedRight = numsWith('O', 'g');
+        var sureWrong = numsWith('X', 's');
+        var hasConf = gr.rows.some(function (r) { return r.status !== 'PASS' && getConf(r.num); });
+        var realCount = gr.correctCount - guessedRight.length;
+        var realHtml = '';
+        if (hasConf) {
+          realHtml = '<div class="summary-real">' +
+            '<div>🎯 찍어서 맞힌 문제를 빼면 <strong>' + realCount + '/' + gr.solvedCount + ' (' + Math.round((realCount / gr.solvedCount) * 100) + '%)</strong></div>' +
+            (sureWrong.length ? '<div style="color:#fca5a5;">⚠️ 확신했는데 틀림: ' + formatNums(sureWrong) + '번</div>' : '') +
+            (guessedRight.length ? '<div style="color:#d8b4fe;">🎲 찍어서 맞음: ' + formatNums(guessedRight) + '번</div>' : '') +
+          '</div>';
+        }
         return '<section id="summary-card" class="summary-card">' +
           '<div class="summary-top">' +
             '<div>' +
@@ -1514,8 +1738,9 @@
               '<div class="stat-box"><span style="color:#cbd5e1;">패스</span><strong>' + gr.passCount + '</strong></div>' +
             '</div>' +
           '</div>' +
+          realHtml +
           (retryCount > 0
-            ? '<button type="button" class="btn btn-rose btn-block" style="margin-top:12px;" data-action="retry-wrong">🔄 틀린 문제만 다시 풀기 (' + retryCount + '문항)</button>'
+            ? '<button type="button" class="btn btn-rose btn-block" style="margin-top:12px;" data-action="retry-wrong">🔄 ' + (guessedRight.length ? '틀린·찍은 문제' : '틀린 문제') + '만 다시 풀기 (' + retryCount + '문항)</button>'
             : '<div style="margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:#86efac;">🎉 채점한 문항을 모두 맞혔어요!</div>') +
         (state.editedAfterGrade ? '<div class="summary-dirty">✏️ 고친 답은 빠져 있어요. 채점하기를 다시 눌러주세요.</div>' : '') +
         '</section>';
@@ -1573,9 +1798,17 @@
                 (state.hideAnswersOnGrade
                   ? '<button type="button" class="btn btn-sub btn-sm" data-action="toggle-reveal" data-q="' + item.num + '">숨기기</button>'
                   : '')
-              : '<span class="muted">정답 숨김 상태</span>' +
-                '<button type="button" class="btn btn-sub btn-sm" style="color:var(--rose-dark);border-color:var(--rose-border);" data-action="toggle-reveal" data-q="' + item.num + '">👁️ 정답 보기</button>') +
+              : '<button type="button" class="btn btn-sub btn-sm" style="color:var(--rose-dark);border-color:var(--rose-border);" data-action="toggle-reveal" data-q="' + item.num + '">👁️ 정답 보기</button>') +
+            '<button type="button" class="btn btn-sub btn-sm" data-action="open-ask" data-id="' + escapeHtml(getSelectedSet().id) + '" data-q="' + item.num + '">💬 AI에게 질문</button>' +
           '</div>';
+        }
+
+        var confHtml = '';
+        if (state.showConf) {
+          confHtml = '<div class="conf-row">' + CONF.map(function (c) {
+            var on = !isPass && resp.c === c[0];
+            return '<button type="button" class="conf-btn' + (on ? ' on-' + c[0] : '') + '" aria-pressed="' + on + '" data-action="set-conf" data-q="' + item.num + '" data-conf="' + c[0] + '"' + (isPass ? ' disabled' : '') + '>' + c[1] + '</button>';
+          }).join('') + '</div>';
         }
 
         return '<div class="' + rowCls + '">' +
@@ -1592,6 +1825,7 @@
               '<button type="button" class="pass-btn ' + (isPass ? 'active' : '') + '" data-action="toggle-pass" data-q="' + item.num + '">패스</button>' +
             '</div>' +
           '</div>' +
+          confHtml +
           revealHtml +
         '</div>';
       }
@@ -1599,21 +1833,26 @@
       /* TAB 2: VAULT */
       function renderVaultTab() {
         var html = '<section class="card">' +
-          '<h2 class="card-title"><span>📸 빠른답지 사진 AI 추출</span><span class="badge-tag tag-rose">정답 숨김 저장</span></h2>' +
+          '<h2 class="card-title"><span>📸 답지 등록 (API 키 없이)</span></h2>' +
+          '<p class="muted" style="margin:0 0 8px;"><b>사진으로:</b> 프롬프트를 Claude나 Gemini 앱에 답지 사진과 함께 보내고, 나온 줄을 아래에 붙여넣으세요.</p>' +
+          '<div class="row-gap" style="margin-bottom:12px;">' +
+            '<button type="button" class="btn btn-sub flex-1" data-action="copy-extract">📋 프롬프트 복사</button>' +
+            '<button type="button" class="btn btn-rose flex-1" data-action="share-extract">📤 AI 앱으로 공유</button>' +
+          '</div>' +
+          '<p class="muted" style="margin:0 0 8px;"><b>직접 입력:</b> <code>1:2 2:12 3:2 16:4s</code> (정답이 1~5인 주관식은 뒤에 <b>s</b>) 또는 줄바꿈 입력</p>' +
+          '<input type="text" id="text-set-name" class="input" value="' + escapeHtml(drafts['text-set-name']) + '" placeholder="세트명 (예: 2026 6월 모평 수학)" style="margin-bottom:8px;" />' +
+          '<textarea id="text-set-body" class="textarea" placeholder="1:2 2:12 3:2 4:3 5:4">' + escapeHtml(drafts['text-set-body']) + '</textarea>' +
+          '<button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" data-action="save-text-set">잠금 저장하기</button>' +
+        '</section>';
+
+        html += '<section class="card">' +
+          '<h2 class="card-title"><span>✨ 사진 자동 추출 (API 키 필요)</span><span class="badge-tag tag-rose">정답 숨김 저장</span></h2>' +
           '<p class="muted" style="margin:0 0 10px;">빠른답지 사진을 올리면 번호·유형(5지선다/주관식)·정답을 추출해 화면에 띄우지 않고 즉시 잠금 저장합니다.</p>' +
           '<input type="text" id="ai-set-name" class="input" value="' + escapeHtml(drafts['ai-set-name']) + '" placeholder="세트명 (예: 시발점 대수 Ch1 STEP2)" style="margin-bottom:8px;" />' +
           '<div class="row-gap">' +
             '<button type="button" class="btn btn-sub flex-1" data-action="pick-ai-photos">🖼️ 사진 선택 (' + pendingAiFiles.length + '장)</button>' +
             '<button type="button" id="ai-extract-btn" class="btn btn-rose flex-1" data-action="run-ai-extract"' + (aiBusy ? ' disabled' : '') + '>' + (aiBusy ? '추출 중...' : '✨ AI 추출·잠금') + '</button>' +
           '</div>' +
-        '</section>';
-
-        html += '<section class="card">' +
-          '<h2 class="card-title"><span>⌨️ 텍스트 빠른 등록 (0토큰)</span></h2>' +
-          '<p class="muted" style="margin:0 0 8px;">예: <code>1:2 2:12 3:2 16:4s</code> (정답이 1~5인 주관식은 뒤에 <b>s</b>) 또는 줄바꿈 입력</p>' +
-          '<input type="text" id="text-set-name" class="input" value="' + escapeHtml(drafts['text-set-name']) + '" placeholder="세트명 (예: 2026 6월 모평 수학)" style="margin-bottom:8px;" />' +
-          '<textarea id="text-set-body" class="textarea" placeholder="1:2 2:12 3:2 4:3 5:4">' + escapeHtml(drafts['text-set-body']) + '</textarea>' +
-          '<button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" data-action="save-text-set">잠금 저장하기</button>' +
         '</section>';
 
         html += '<div class="muted" style="font-weight:800;margin:14px 4px 8px;">저장된 빠른답지 (' + state.sets.length + '개)</div>';
@@ -1669,26 +1908,30 @@
         var logs = [];
         state.history.forEach(function (h) {
           if (h.setId !== set.id) return;
-          var log = { at: h.at, correct: 0, solved: 0, pass: 0 };
+          var log = { at: h.at, correct: 0, solved: 0, pass: 0, guessed: 0 };
           h.rows.forEach(function (r) {
             var item = itemMap[r.n];
             if (!item) return;
             // Judged against the current key, so fixing a wrong key also fixes past records.
             var status = judge(item, r.v, r.p);
-            var q = byNum[r.n] || (byNum[r.n] = { num: item.num, misses: 0, last: '' });
-            q.last = status;
+            var q = byNum[r.n] || (byNum[r.n] = { num: item.num, misses: 0, flagged: false, last: '', conf: '' });
+            var guessedRight = status === 'O' && r.c === 'g';
+            q.last = guessedRight ? 'GUESS' : status;
+            q.conf = r.c || '';
             if (status !== 'O') q.misses++;
+            if (q.last !== 'O') q.flagged = true;
+            if (guessedRight) log.guessed++;
             if (status === 'PASS') { log.pass++; } else { log.solved++; }
             if (status === 'O') log.correct++;
           });
           if (log.solved + log.pass > 0) logs.push(log);
         });
-        var missed = Object.keys(byNum).map(function (k) { return byNum[k]; })
-          .filter(function (q) { return q.misses > 0; })
+        var flagged = Object.keys(byNum).map(function (k) { return byNum[k]; })
+          .filter(function (q) { return q.flagged; })
           .sort(function (a, b) { return a.num - b.num; });
         return {
-          open: missed.filter(function (q) { return q.last !== 'O'; }),
-          done: missed.filter(function (q) { return q.last === 'O'; }),
+          open: flagged.filter(function (q) { return q.last !== 'O'; }),
+          done: flagged.filter(function (q) { return q.last === 'O'; }),
           logs: logs.reverse()
         };
       }
@@ -1696,31 +1939,44 @@
       function renderNotesTab() {
         var cards = state.sets.map(function (s) {
           var notes = computeNotes(s);
-          if (notes.logs.length === 0) return '';
-          var chip = function (q, cls) {
-            return '<span class="note-chip ' + cls + '">' + q.num + '번' + (q.misses > 1 ? ' <small>×' + q.misses + '</small>' : '') + '</span>';
+          if (notes.logs.length === 0 && Object.keys(s.memos || {}).length === 0) return '';
+          var group = function (label, list, cls) {
+            if (list.length === 0) return '';
+            return '<div class="field-label" style="margin-top:12px;">' + label + ' (' + list.length + ')</div>' +
+              '<div class="row-gap" style="gap:6px;">' + list.map(function (q) {
+                return '<button type="button" class="note-chip ' + cls + '" data-action="open-ask" data-id="' + escapeHtml(s.id) + '" data-q="' + q.num + '">' +
+                  q.num + '번' + (q.misses > 1 ? ' <small>×' + q.misses + '</small>' : '') + '</button>';
+              }).join('') + '</div>';
           };
+          var isSureWrong = function (q) { return q.last === 'X' && q.conf === 's'; };
+          var pick = function (test) { return notes.open.filter(test); };
+          var memos = s.memos || {};
+          var memoNums = Object.keys(memos).map(Number).sort(function (x, y) { return x - y; });
           return '<section class="card">' +
             '<h2 class="card-title"><span>' + escapeHtml(s.name) + '</span>' +
               '<button type="button" class="btn btn-sub btn-sm" style="flex-shrink:0;" data-action="clear-notes" data-id="' + escapeHtml(s.id) + '">기록 삭제</button></h2>' +
-            '<div class="field-label">다시 풀 문제 (' + notes.open.length + ')</div>' +
             (notes.open.length
-              ? '<div class="row-gap" style="gap:6px;">' + notes.open.map(function (q) { return chip(q, q.last === 'PASS' ? 'is-pass' : ''); }).join('') + '</div>' +
-                '<button type="button" class="btn btn-rose btn-block" style="margin-top:10px;" data-action="retry-notes" data-id="' + escapeHtml(s.id) + '">🔄 이 문제만 다시 풀기</button>'
+              ? group('⚠️ 확신했는데 틀림 · 먼저 보기', pick(isSureWrong), '') +
+                group('틀림', pick(function (q) { return q.last === 'X' && !isSureWrong(q); }), '') +
+                group('패스', pick(function (q) { return q.last === 'PASS'; }), 'is-pass') +
+                group('🎲 찍어서 맞음', pick(function (q) { return q.last === 'GUESS'; }), 'is-guess') +
+                '<button type="button" class="btn btn-rose btn-block" style="margin-top:12px;" data-action="retry-notes" data-id="' + escapeHtml(s.id) + '">🔄 ' + notes.open.length + '문제 다시 풀기</button>'
               : '<div class="muted">남은 오답이 없어요 🎉</div>') +
-            (notes.done.length
-              ? '<div class="field-label" style="margin-top:12px;">다시 풀어 맞힌 문제 (' + notes.done.length + ')</div>' +
-                '<div class="row-gap" style="gap:6px;">' + notes.done.map(function (q) { return chip(q, 'is-done'); }).join('') + '</div>'
+            group('다시 풀어 맞힘', notes.done, 'is-done') +
+            (memoNums.length
+              ? '<div class="field-label" style="margin-top:12px;">한 줄 기록</div>' + memoNums.map(function (n) {
+                  return '<button type="button" class="memo-line" data-action="open-ask" data-id="' + escapeHtml(s.id) + '" data-q="' + n + '"><b>' + n + '번</b>' + escapeHtml(memos[n]) + '</button>';
+                }).join('')
               : '') +
             '<div class="field-label" style="margin-top:12px;">최근 채점</div>' +
             notes.logs.slice(0, 5).map(function (l) {
               return '<div class="log-line"><span class="muted">' + escapeHtml(localDate(new Date(l.at))) + '</span>' +
-                '<strong>' + l.correct + '/' + l.solved + ' 정답' + (l.pass ? ' · 패스 ' + l.pass : '') + '</strong></div>';
+                '<strong>' + l.correct + '/' + l.solved + ' 정답' + (l.guessed ? ' · 찍맞 ' + l.guessed : '') + (l.pass ? ' · 패스 ' + l.pass : '') + '</strong></div>';
             }).join('') +
           '</section>';
         }).join('');
 
-        return '<p class="muted" style="margin:2px 4px 10px;">틀리거나 패스한 문제가 채점할 때마다 쌓여요. ×2는 두 번 틀리거나 패스했다는 뜻이고, 정답을 본 뒤 고친 답은 기록하지 않아요.</p>' +
+        return '<p class="muted" style="margin:2px 4px 10px;">번호를 누르면 AI에게 보낼 질문을 만들어줘요. ×2는 두 번 틀리거나 패스했다는 뜻이고, 정답을 본 뒤 고친 답은 기록하지 않아요.</p>' +
           (cards || '<div class="card" style="text-align:center;padding:32px 16px;font-weight:700;">아직 채점 기록이 없어요.</div>');
       }
 
@@ -1844,10 +2100,30 @@
           var mark = resp.pass ? 'pass' : 'v:' + value;
           if (state.seenNums[r.num] || state.loggedNums[r.num] === mark) return;
           state.loggedNums[r.num] = mark;
-          fresh.push({ n: r.num, v: value, p: !!resp.pass });
+          var row = { n: r.num, v: value, p: !!resp.pass };
+          if (resp.c && !resp.pass) row.c = resp.c;
+          fresh.push(row);
         });
         if (fresh.length > 0) {
           state.history.push({ at: new Date().toISOString(), setId: set.id, rows: fresh });
+        }
+      }
+
+      /* Confidence may be marked after grading too; keep the logged attempt in step. */
+      function setConfidence(num, conf) {
+        var resp = state.responses[num] || { value: '', pass: false };
+        if (resp.pass) return;
+        var next = resp.c === conf ? '' : conf;
+        state.responses[num] = { value: resp.value, pass: false, c: next };
+        var value = normalizeAnswer(resp.value);
+        if (state.loggedNums[num] !== 'v:' + value) return;
+        var set = getSelectedSet();
+        for (var i = state.history.length - 1; i >= 0; i--) {
+          if (state.history[i].setId !== set.id) continue;
+          var row = state.history[i].rows.find(function (r) { return r.n === num; });
+          if (!row) continue;
+          if (row.v === value && !row.p) row.c = next;
+          return;
         }
       }
 
@@ -2147,9 +2423,49 @@
           var cur = state.responses[q] || { value: '', pass: false };
           state.responses[q] = (cur.value === val && !cur.pass)
             ? { value: '', pass: false }
-            : { value: val, pass: false };
+            : { value: val, pass: false, c: cur.c };
           invalidateResult(q);
           saveState();
+          render();
+          return;
+        }
+
+        if (action === 'set-conf') {
+          setConfidence(Number(target.getAttribute('data-q')), target.getAttribute('data-conf'));
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === 'copy-extract') {
+          copyTextReliable(EXTRACT_PROMPT, '프롬프트를 복사했어요. 답지 사진과 함께 보내세요.');
+          return;
+        }
+        if (action === 'share-extract') { sharePrompt(EXTRACT_PROMPT); return; }
+
+        if (action === 'open-ask') {
+          openAsk(target.getAttribute('data-id'), Number(target.getAttribute('data-q')));
+          return;
+        }
+        if (action === 'close-ask') { closeAsk(); return; }
+        if (action === 'ask-kind') {
+          if (ask) openAsk(ask.setId, ask.num, target.getAttribute('data-kind'));
+          return;
+        }
+        if (action === 'copy-ask') {
+          copyTextReliable(document.getElementById('ask-prompt').value, '프롬프트를 복사했어요. 사진과 함께 보내세요.');
+          return;
+        }
+        if (action === 'share-ask') { sharePrompt(document.getElementById('ask-prompt').value); return; }
+        if (action === 'save-memo') {
+          var memoSet = ask && state.sets.find(function (x) { return x.id === ask.setId; });
+          if (!memoSet) return;
+          var memo = parseMemo(document.getElementById('ask-memo').value, ask.num);
+          memoSet.memos = memoSet.memos || {};
+          if (memo) { memoSet.memos[ask.num] = memo; } else { delete memoSet.memos[ask.num]; }
+          saveState();
+          showToast(ask.num + '번 한 줄 기록을 ' + (memo ? '저장했어요.' : '비웠어요.'));
+          closeAsk();
           render();
           return;
         }
@@ -2239,9 +2555,7 @@
 
         if (action === 'retry-wrong') {
           if (!state.gradeResult) return;
-          var targets = state.gradeResult.rows
-            .filter(function (r) { return r.status === 'X' || r.status === 'PASS'; })
-            .map(function (r) { return r.num; });
+          var targets = getRetryNums();
           if (targets.length === 0) return;
           state.rangeMode = 'retry';
           state.retryNums = targets;
@@ -2253,7 +2567,7 @@
           clearGrade();
           saveState();
           render();
-          showToast('틀린·패스 ' + targets.length + '문항만 모았어요!');
+          showToast('다시 풀 ' + targets.length + '문항만 모았어요!');
           return;
         }
 
@@ -2345,8 +2659,10 @@
 
         if (action === 'clear-notes') {
           var cid = target.getAttribute('data-id');
-          openConfirm('오답 기록 삭제', '이 답지의 채점 기록을 모두 삭제할까요? 답지는 그대로 남아요.', function () {
+          openConfirm('오답 기록 삭제', '이 답지의 채점 기록과 한 줄 기록을 모두 삭제할까요? 답지는 그대로 남아요.', function () {
             state.history = state.history.filter(function (h) { return h.setId !== cid; });
+            var clearedSet = state.sets.find(function (x) { return x.id === cid; });
+            if (clearedSet) delete clearedSet.memos;
             saveState();
             render();
           });
@@ -2418,6 +2734,10 @@
           if (!state.hideAnswersOnGrade) markMissesSeen();
           saveState();
           render();
+        } else if (action === 'toggle-conf') {
+          state.showConf = !!target.checked;
+          saveState();
+          render();
         } else if (action === 'select-model') {
           state.model = target.value;
           saveState();
@@ -2450,7 +2770,7 @@
         }
         if (target.getAttribute('data-action') === 'input-short') {
           var q = Number(target.getAttribute('data-q'));
-          state.responses[q] = { value: target.value, pass: false };
+          state.responses[q] = { value: target.value, pass: false, c: getConf(q) };
           // Patch the page instead of re-rendering, so the keyboard stays open.
           if (invalidateResult(q)) {
             var row = target.closest('.omr-row');

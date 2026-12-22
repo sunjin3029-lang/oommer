@@ -2,8 +2,22 @@
   "name": "수능 OMR 자동 채점봇",
   "short_name": "OMR 채점봇",
   "start_url": "./index.html",
+  "scope": "./",
+  "lang": "ko",
   "display": "standalone",
   "background_color": "#f5f2ed",
   "theme_color": "#d94668",
-  "description": "스포일러 방지 수능 OMR 자동 채점봇"
+  "description": "스포일러 방지 수능 OMR 자동 채점봇",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }

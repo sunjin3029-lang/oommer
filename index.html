@@ -618,7 +618,7 @@
       gap: 8px;
     }
 
-    /* Bottom 3-Tab Navigation */
+    /* Bottom 4-Tab Navigation */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -637,7 +637,7 @@
       width: 100%;
       max-width: 640px;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 6px;
     }
     .nav-btn {
@@ -729,7 +729,6 @@
       font-weight: 700;
     }
     .tag-rose { background: var(--rose-soft); color: var(--rose-dark); }
-    .tag-green { background: var(--green-bg); color: var(--green); }
     .answer-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -760,6 +759,50 @@
       background: #ffffff;
       font-size: 12px;
       font-weight: 700;
+    }
+    .warn-box {
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .note-chip {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: var(--red);
+    }
+    .note-chip.is-pass { background: var(--gray-bg); border-color: #cbd5e1; color: #475569; }
+    .note-chip.is-done { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+    .note-chip small { font-weight: 700; opacity: 0.8; }
+    .log-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-top: 1px solid #f0ece8;
+      font-size: 13px;
+    }
+    .summary-dirty {
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+    details.backup-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 6px 0;
     }
     .pwa-step {
       background: var(--bg-sub);
@@ -806,7 +849,7 @@
     </div>
   </div>
 
-  <!-- Fixed Bottom 3-Tab Navigation -->
+  <!-- Fixed Bottom 4-Tab Navigation -->
   <nav id="bottom-nav" class="bottom-nav">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-btn" data-action="switch-tab" data-tab="grade">
@@ -814,6 +857,9 @@
       </button>
       <button type="button" class="nav-btn" data-action="switch-tab" data-tab="vault">
         <span class="nav-icon">🗂️</span><span>답지함</span>
+      </button>
+      <button type="button" class="nav-btn" data-action="switch-tab" data-tab="notes">
+        <span class="nav-icon">📕</span><span>오답 기록</span>
       </button>
       <button type="button" class="nav-btn" data-action="switch-tab" data-tab="settings">
         <span class="nav-icon">⚙️</span><span>설정/백업</span>
@@ -850,7 +896,7 @@
       </div>
       <div class="pwa-step">
         <strong>2. 원클릭 설치 배너 활성화 (선택)</strong><br/>
-        GitHub 저장소에 <code>index.html</code>과 같은 폴더에 아래 2개 파일을 함께 올리면, 상단 <b>📲 앱 설치</b> 버튼으로 즉시 설치 팝업이 뜹니다.
+        GitHub 저장소에 <code>index.html</code>과 같은 폴더에 아래 4개 파일을 함께 올리면, 상단 <b>📲 앱 설치</b> 버튼으로 즉시 설치 팝업이 뜹니다.
         <div class="row-gap" style="margin-top:8px;">
           <button type="button" class="btn btn-primary btn-sm flex-1" data-action="download-manifest">⬇️ manifest.json</button>
           <button type="button" class="btn btn-sub btn-sm" data-action="copy-manifest">복사</button>
@@ -858,6 +904,10 @@
         <div class="row-gap" style="margin-top:6px;">
           <button type="button" class="btn btn-primary btn-sm flex-1" data-action="download-sw">⬇️ sw.js</button>
           <button type="button" class="btn btn-sub btn-sm" data-action="copy-sw">복사</button>
+        </div>
+        <div class="row-gap" style="margin-top:6px;">
+          <button type="button" class="btn btn-primary btn-sm flex-1" data-action="download-icon" data-size="192">⬇️ icon-192.png</button>
+          <button type="button" class="btn btn-primary btn-sm flex-1" data-action="download-icon" data-size="512">⬇️ icon-512.png</button>
         </div>
       </div>
       <button type="button" class="btn btn-rose btn-block" data-action="close-pwa-modal">확인</button>
@@ -901,19 +951,17 @@
        ***********************************************************************/
       var deferredPrompt = null;
 
-      function generatePwaIconDataUrl() {
+      function generatePwaIconDataUrl(size) {
         try {
           var c = document.createElement('canvas');
-          c.width = 192;
-          c.height = 192;
+          c.width = size;
+          c.height = size;
           var ctx = c.getContext('2d');
-          // Rose background with rounded corners
+          ctx.scale(size / 192, size / 192);
           ctx.fillStyle = '#d94668';
           ctx.fillRect(0, 0, 192, 192);
-          // White inner card
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(24, 24, 144, 144);
-          // Header bar
           ctx.fillStyle = '#be123c';
           ctx.fillRect(24, 24, 144, 42);
           ctx.fillStyle = '#ffffff';
@@ -921,7 +969,6 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('OMR', 96, 46);
-          // 3 OMR bubbles (middle filled)
           var xs = [54, 96, 138];
           for (var i = 0; i < xs.length; i++) {
             ctx.beginPath();
@@ -942,7 +989,7 @@
       }
 
       function attachDynamicIcons() {
-        var iconUrl = generatePwaIconDataUrl();
+        var iconUrl = generatePwaIconDataUrl(192);
         if (!iconUrl) return;
         var fav = document.createElement('link');
         fav.rel = 'icon';
@@ -961,22 +1008,45 @@
           name: '수능 OMR 자동 채점봇',
           short_name: 'OMR 채점봇',
           start_url: './index.html',
+          scope: './',
+          lang: 'ko',
           display: 'standalone',
           background_color: '#f5f2ed',
           theme_color: '#d94668',
-          description: '스포일러 방지 수능 OMR 자동 채점봇'
+          description: '스포일러 방지 수능 OMR 자동 채점봇',
+          icons: [
+            { src: './icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: './icon-512.png', sizes: '512x512', type: 'image/png' }
+          ]
         }, null, 2);
       }
 
       function getServiceWorkerString() {
-        return "const CACHE_NAME = 'omr-grader-v1';\n" +
-          "self.addEventListener('install', (e) => {\n" +
-          "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./', './index.html'])));\n" +
-          "  self.skipWaiting();\n" +
-          "});\n" +
-          "self.addEventListener('fetch', (e) => {\n" +
-          "  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));\n" +
-          "});\n";
+        return [
+          "const CACHE_NAME = 'omr-grader-v2';",
+          "self.addEventListener('install', (e) => {",
+          "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./', './index.html'])));",
+          "  self.skipWaiting();",
+          "});",
+          "self.addEventListener('activate', (e) => {",
+          "  // Only this app's old caches: other apps may share the same github.io origin.",
+          "  e.waitUntil(caches.keys().then((keys) => Promise.all(",
+          "    keys.filter((k) => k.startsWith('omr-grader-') && k !== CACHE_NAME).map((k) => caches.delete(k))",
+          "  )).then(() => self.clients.claim()));",
+          "});",
+          "self.addEventListener('fetch', (e) => {",
+          "  // Leave Gemini API calls alone; only this site's own files are cached.",
+          "  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;",
+          "  e.respondWith(fetch(e.request).then((res) => {",
+          "    if (res.ok) {",
+          "      const copy = res.clone();",
+          "      e.waitUntil(caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)));",
+          "    }",
+          "    return res;",
+          "  }).catch(() => caches.match(e.request).then((hit) => hit || Response.error())));",
+          "});",
+          ""
+        ].join('\n');
       }
 
       function registerServiceWorkerSafely() {
@@ -984,9 +1054,7 @@
           if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
             navigator.serviceWorker.register('./sw.js').catch(function () {});
           }
-        } catch (e) {
-          // Silent fallback
-        }
+        } catch (e) {}
       }
 
       /***********************************************************************
@@ -1029,7 +1097,10 @@
           graded: false,
           gradeResult: null,
           revealedNums: {},
-          history: [],
+          editedAfterGrade: false,
+          seenNums: {},   // answers already shown this attempt: later fixes are not logged
+          loggedNums: {}, // what was last logged per question, so re-grading never logs twice
+          history: [],    // [{ at, setId, rows: [{ n, v, p }] }], oldest first
           apiKey: '',
           model: 'gemini-3.5-flash-lite'
         };
@@ -1038,6 +1109,8 @@
       var state = loadState();
       var unlockedSetId = null;
       var pendingAiFiles = [];
+      var aiBusy = false;
+      var drafts = { 'ai-set-name': '', 'text-set-name': '', 'text-set-body': '' };
       var confirmCallback = null;
       var toastTimer = null;
 
@@ -1052,6 +1125,7 @@
             merged.sets = [p];
             merged.selectedSetId = p.id;
           }
+          merged.history = sanitizeHistory(merged.history);
           return merged;
         } catch (e) {
           return createDefaultState();
@@ -1069,6 +1143,45 @@
           if (state.sets[i].id === state.selectedSetId) return state.sets[i];
         }
         return state.sets[0] || null;
+      }
+
+      /* Marks and results belong to one answer key, so every key change goes through here. */
+      function resetSession() {
+        state.rangeMode = 'all';
+        state.retryNums = [];
+        state.responses = {};
+        state.typeOverrides = {};
+        state.inputModes = {};
+        state.loggedNums = {};
+        state.seenNums = {};
+        clearGrade();
+      }
+
+      function clearGrade() {
+        state.graded = false;
+        state.gradeResult = null;
+        state.revealedNums = {};
+        state.editedAfterGrade = false;
+      }
+
+      function selectSet(id) {
+        state.selectedSetId = id;
+        resetSession();
+      }
+
+      function sanitizeHistory(list) {
+        if (!Array.isArray(list)) return [];
+        return list.filter(function (h) {
+          return h && h.setId && Array.isArray(h.rows);
+        });
+      }
+
+      function sanitizeSets(list) {
+        return list.filter(function (s) {
+          return s && s.id && Array.isArray(s.items);
+        }).map(function (s) {
+          return Object.assign({}, s, { id: String(s.id), items: buildItems(s.items).items });
+        }).filter(function (s) { return s.items.length > 0; });
       }
 
       /***********************************************************************
@@ -1096,6 +1209,76 @@
           s = s.split(k).join(CIRCLE_MAP[k]);
         });
         return s;
+      }
+
+      /* Exact rational value of "3", "-0.5" or "1/2"; null for anything else. */
+      function parseRational(s) {
+        var m = s.match(/^([+-]?)(\d+)(?:\.(\d+))?(?:\/([+-]?)(\d+)(?:\.(\d+))?)?$/);
+        if (!m || typeof BigInt !== 'function') return null;
+        var fracA = m[3] || '';
+        var fracB = m[6] || '';
+        var num = BigInt(m[2] + fracA + '0'.repeat(fracB.length));
+        var den = BigInt((m[5] || '1') + fracB + '0'.repeat(fracA.length));
+        if (den === BigInt(0)) return null;
+        if ((m[1] === '-') !== (m[4] === '-')) num = -num;
+        return { num: num, den: den };
+      }
+
+      function answersEqual(a, b) {
+        var x = normalizeAnswer(a);
+        var y = normalizeAnswer(b);
+        if (x === y) return true;
+        var p = parseRational(x);
+        var q = parseRational(y);
+        return !!p && !!q && p.num * q.den === q.num * p.den;
+      }
+
+      function judge(item, value, isPass) {
+        if (isPass) return 'PASS';
+        return answersEqual(value, item.answer) ? 'O' : 'X';
+      }
+
+      /* Turns raw {num, type, answer} rows into clean items, keeping the first of each number. */
+      function buildItems(rawItems) {
+        var seen = {};
+        var dupNums = [];
+        var items = [];
+        rawItems.forEach(function (x) {
+          if (!x) return;
+          var num = parseInt(x.num, 10);
+          var answer = normalizeAnswer(x.answer);
+          if (!(num > 0) || !answer) return;
+          if (seen[num]) {
+            if (dupNums.indexOf(num) === -1) dupNums.push(num);
+            return;
+          }
+          seen[num] = true;
+          // A bubble can only hold one of 1-5, so anything else must be typed.
+          var isMcq = (x.type === 'mcq' || x.type === 'mc') && /^[1-5]$/.test(answer);
+          items.push({ num: num, type: isMcq ? 'mcq' : 'short', answer: answer });
+        });
+        items.sort(function (a, b) { return a.num - b.num; });
+        dupNums.sort(function (a, b) { return a - b; });
+        return { items: items, dupNums: dupNums };
+      }
+
+      function getMissingNums(items) {
+        var have = {};
+        items.forEach(function (it) { have[it.num] = true; });
+        var missing = [];
+        var last = items.length ? items[items.length - 1].num : 0;
+        for (var n = items.length ? items[0].num : 1; n < last && missing.length < 200; n++) {
+          if (!have[n]) missing.push(n);
+        }
+        return missing;
+      }
+
+      function formatNums(nums) {
+        return nums.slice(0, 15).join(', ') + (nums.length > 15 ? ' 외 ' + (nums.length - 15) + '개' : '');
+      }
+
+      function localDate(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       }
 
       function formatDisplayAnswer(item) {
@@ -1130,7 +1313,7 @@
         if (isOk && typeof cb === 'function') cb();
       }
 
-      /* 100% Reliable File Download (3000ms delayed revoke for Android Chrome) */
+      /* 3000ms delayed revoke for Android Chrome download reliability */
       function downloadTextFile(filename, text, mimeType) {
         try {
           var blob = new Blob([text], { type: mimeType || 'application/json;charset=utf-8' });
@@ -1151,7 +1334,7 @@
         }
       }
 
-      /* 100% Reliable Copy (execCommand fallback + navigator.clipboard) */
+      /* Reliable copy using execCommand fallback + clipboard API */
       function copyTextReliable(text, successMsg) {
         var fallbackCopy = function () {
           try {
@@ -1168,10 +1351,10 @@
             if (ok) {
               showToast(successMsg || '클립보드에 복사했어요!');
             } else {
-              showToast('자동 복사 실패: 아래 텍스트 상자에서 직접 복사해 주세요.');
+              showToast('자동 복사에 실패했어요. 파일 다운로드를 이용해 주세요.');
             }
           } catch (err) {
-            showToast('아래 텍스트 상자에서 직접 선택해 복사해 주세요.');
+            showToast('자동 복사에 실패했어요. 파일 다운로드를 이용해 주세요.');
           }
         };
 
@@ -1232,6 +1415,8 @@
           main.innerHTML = renderGradeTab();
         } else if (state.activeTab === 'vault') {
           main.innerHTML = renderVaultTab();
+        } else if (state.activeTab === 'notes') {
+          main.innerHTML = renderNotesTab();
         } else if (state.activeTab === 'settings') {
           main.innerHTML = renderSettingsTab();
         }
@@ -1293,26 +1478,7 @@
           '</div>' +
         '</section>';
 
-        if (state.graded && state.gradeResult) {
-          var gr = state.gradeResult;
-          var retryCount = gr.wrongCount + gr.passCount;
-          html += '<section class="summary-card">' +
-            '<div class="summary-top">' +
-              '<div>' +
-                '<div style="font-size:11px;color:#cbd5e1;">푼 문항 기준 정답률</div>' +
-                '<div class="summary-pct">' + gr.accuracy + '% <span style="font-size:13px;color:#e2e8f0;font-weight:600;">(' + gr.correctCount + '/' + gr.solvedCount + ')</span></div>' +
-              '</div>' +
-              '<div class="summary-stats">' +
-                '<div class="stat-box"><span style="color:#86efac;">맞음</span><strong>' + gr.correctCount + '</strong></div>' +
-                '<div class="stat-box"><span style="color:#fca5a5;">틀림</span><strong>' + gr.wrongCount + '</strong></div>' +
-                '<div class="stat-box"><span style="color:#cbd5e1;">패스</span><strong>' + gr.passCount + '</strong></div>' +
-              '</div>' +
-            '</div>' +
-            (retryCount > 0
-              ? '<button type="button" class="btn btn-rose btn-block" style="margin-top:12px;" data-action="retry-wrong">🔄 틀린 문제만 다시 풀기 (' + retryCount + '문항)</button>'
-              : '<div style="margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:#86efac;">🎉 채점한 문항을 모두 맞혔어요!</div>') +
-          '</section>';
-        }
+        html += renderSummary();
 
         html += '<section class="omr-sheet">' +
           '<div class="omr-header">' +
@@ -1330,6 +1496,29 @@
 
         html += '</section>';
         return html;
+      }
+
+      function renderSummary() {
+        if (!state.graded || !state.gradeResult) return '';
+        var gr = state.gradeResult;
+        var retryCount = gr.wrongCount + gr.passCount;
+        return '<section id="summary-card" class="summary-card">' +
+          '<div class="summary-top">' +
+            '<div>' +
+              '<div style="font-size:11px;color:#cbd5e1;">푼 문항 기준 정답률</div>' +
+              '<div class="summary-pct">' + gr.accuracy + '% <span style="font-size:13px;color:#e2e8f0;font-weight:600;">(' + gr.correctCount + '/' + gr.solvedCount + ')</span></div>' +
+            '</div>' +
+            '<div class="summary-stats">' +
+              '<div class="stat-box"><span style="color:#86efac;">맞음</span><strong>' + gr.correctCount + '</strong></div>' +
+              '<div class="stat-box"><span style="color:#fca5a5;">틀림</span><strong>' + gr.wrongCount + '</strong></div>' +
+              '<div class="stat-box"><span style="color:#cbd5e1;">패스</span><strong>' + gr.passCount + '</strong></div>' +
+            '</div>' +
+          '</div>' +
+          (retryCount > 0
+            ? '<button type="button" class="btn btn-rose btn-block" style="margin-top:12px;" data-action="retry-wrong">🔄 틀린 문제만 다시 풀기 (' + retryCount + '문항)</button>'
+            : '<div style="margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:#86efac;">🎉 채점한 문항을 모두 맞혔어요!</div>') +
+        (state.editedAfterGrade ? '<div class="summary-dirty">✏️ 고친 답은 빠져 있어요. 채점하기를 다시 눌러주세요.</div>' : '') +
+        '</section>';
       }
 
       function renderOmrRow(item, res) {
@@ -1412,18 +1601,18 @@
         var html = '<section class="card">' +
           '<h2 class="card-title"><span>📸 빠른답지 사진 AI 추출</span><span class="badge-tag tag-rose">정답 숨김 저장</span></h2>' +
           '<p class="muted" style="margin:0 0 10px;">빠른답지 사진을 올리면 번호·유형(5지선다/주관식)·정답을 추출해 화면에 띄우지 않고 즉시 잠금 저장합니다.</p>' +
-          '<input type="text" id="ai-set-name" class="input" placeholder="세트명 (예: 시발점 대수 Ch1 STEP2)" style="margin-bottom:8px;" />' +
+          '<input type="text" id="ai-set-name" class="input" value="' + escapeHtml(drafts['ai-set-name']) + '" placeholder="세트명 (예: 시발점 대수 Ch1 STEP2)" style="margin-bottom:8px;" />' +
           '<div class="row-gap">' +
             '<button type="button" class="btn btn-sub flex-1" data-action="pick-ai-photos">🖼️ 사진 선택 (' + pendingAiFiles.length + '장)</button>' +
-            '<button type="button" id="ai-extract-btn" class="btn btn-rose flex-1" data-action="run-ai-extract">✨ AI 추출·잠금</button>' +
+            '<button type="button" id="ai-extract-btn" class="btn btn-rose flex-1" data-action="run-ai-extract"' + (aiBusy ? ' disabled' : '') + '>' + (aiBusy ? '추출 중...' : '✨ AI 추출·잠금') + '</button>' +
           '</div>' +
         '</section>';
 
         html += '<section class="card">' +
           '<h2 class="card-title"><span>⌨️ 텍스트 빠른 등록 (0토큰)</span></h2>' +
           '<p class="muted" style="margin:0 0 8px;">예: <code>1:2 2:12 3:2 16:4s</code> (정답이 1~5인 주관식은 뒤에 <b>s</b>) 또는 줄바꿈 입력</p>' +
-          '<input type="text" id="text-set-name" class="input" placeholder="세트명 (예: 2026 6월 모평 수학)" style="margin-bottom:8px;" />' +
-          '<textarea id="text-set-body" class="textarea" placeholder="1:2 2:12 3:2 4:3 5:4"></textarea>' +
+          '<input type="text" id="text-set-name" class="input" value="' + escapeHtml(drafts['text-set-name']) + '" placeholder="세트명 (예: 2026 6월 모평 수학)" style="margin-bottom:8px;" />' +
+          '<textarea id="text-set-body" class="textarea" placeholder="1:2 2:12 3:2 4:3 5:4">' + escapeHtml(drafts['text-set-body']) + '</textarea>' +
           '<button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" data-action="save-text-set">잠금 저장하기</button>' +
         '</section>';
 
@@ -1432,6 +1621,10 @@
           var mcCount = s.items.filter(function (it) { return it.type === 'mcq'; }).length;
           var shortCount = s.items.length - mcCount;
           var isUnlocked = unlockedSetId === s.id;
+          var missing = getMissingNums(s.items);
+          var warns = [];
+          if (missing.length) warns.push('빠진 번호: ' + formatNums(missing));
+          if (Array.isArray(s.dupNums) && s.dupNums.length) warns.push('중복 번호(첫 답만 저장): ' + formatNums(s.dupNums));
           return '<section class="card">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px;">' +
               '<div style="min-width:0;">' +
@@ -1440,6 +1633,7 @@
               '</div>' +
               '<button type="button" class="btn btn-danger btn-sm" data-action="delete-set" data-id="' + escapeHtml(s.id) + '">삭제</button>' +
             '</div>' +
+            (warns.length ? '<div class="warn-box">⚠️ ' + escapeHtml(warns.join(' · ')) + '</div>' : '') +
             '<div class="row-gap">' +
               '<button type="button" class="btn btn-primary btn-sm flex-1" data-action="use-set" data-id="' + escapeHtml(s.id) + '">이 답지로 채점</button>' +
               '<button type="button" class="btn btn-sub btn-sm" data-action="toggle-unlock-set" data-id="' + escapeHtml(s.id) + '">' + (isUnlocked ? '🔒 다시 잠그기' : '🔓 잠금 해제') + '</button>' +
@@ -1455,6 +1649,10 @@
                     '</div>';
                   }).join('') +
                 '</div>' +
+                '<div class="row-gap" style="margin-top:8px;">' +
+                  '<input type="text" id="add-item-input" class="input flex-1" placeholder="문항 추가·교체 (예: 12:3 또는 16:4s)" />' +
+                  '<button type="button" class="btn btn-primary btn-sm" data-action="add-set-item" data-id="' + escapeHtml(s.id) + '">추가</button>' +
+                '</div>' +
               '</div>'
             ) : '') +
           '</section>';
@@ -1463,7 +1661,70 @@
         return html;
       }
 
-      /* TAB 3: SETTINGS & BACKUP */
+      /* TAB 3: WRONG-ANSWER NOTES (never shows answers) */
+      function computeNotes(set) {
+        var itemMap = {};
+        set.items.forEach(function (it) { itemMap[it.num] = it; });
+        var byNum = {};
+        var logs = [];
+        state.history.forEach(function (h) {
+          if (h.setId !== set.id) return;
+          var log = { at: h.at, correct: 0, solved: 0, pass: 0 };
+          h.rows.forEach(function (r) {
+            var item = itemMap[r.n];
+            if (!item) return;
+            // Judged against the current key, so fixing a wrong key also fixes past records.
+            var status = judge(item, r.v, r.p);
+            var q = byNum[r.n] || (byNum[r.n] = { num: item.num, misses: 0, last: '' });
+            q.last = status;
+            if (status !== 'O') q.misses++;
+            if (status === 'PASS') { log.pass++; } else { log.solved++; }
+            if (status === 'O') log.correct++;
+          });
+          if (log.solved + log.pass > 0) logs.push(log);
+        });
+        var missed = Object.keys(byNum).map(function (k) { return byNum[k]; })
+          .filter(function (q) { return q.misses > 0; })
+          .sort(function (a, b) { return a.num - b.num; });
+        return {
+          open: missed.filter(function (q) { return q.last !== 'O'; }),
+          done: missed.filter(function (q) { return q.last === 'O'; }),
+          logs: logs.reverse()
+        };
+      }
+
+      function renderNotesTab() {
+        var cards = state.sets.map(function (s) {
+          var notes = computeNotes(s);
+          if (notes.logs.length === 0) return '';
+          var chip = function (q, cls) {
+            return '<span class="note-chip ' + cls + '">' + q.num + '번' + (q.misses > 1 ? ' <small>×' + q.misses + '</small>' : '') + '</span>';
+          };
+          return '<section class="card">' +
+            '<h2 class="card-title"><span>' + escapeHtml(s.name) + '</span>' +
+              '<button type="button" class="btn btn-sub btn-sm" style="flex-shrink:0;" data-action="clear-notes" data-id="' + escapeHtml(s.id) + '">기록 삭제</button></h2>' +
+            '<div class="field-label">다시 풀 문제 (' + notes.open.length + ')</div>' +
+            (notes.open.length
+              ? '<div class="row-gap" style="gap:6px;">' + notes.open.map(function (q) { return chip(q, q.last === 'PASS' ? 'is-pass' : ''); }).join('') + '</div>' +
+                '<button type="button" class="btn btn-rose btn-block" style="margin-top:10px;" data-action="retry-notes" data-id="' + escapeHtml(s.id) + '">🔄 이 문제만 다시 풀기</button>'
+              : '<div class="muted">남은 오답이 없어요 🎉</div>') +
+            (notes.done.length
+              ? '<div class="field-label" style="margin-top:12px;">다시 풀어 맞힌 문제 (' + notes.done.length + ')</div>' +
+                '<div class="row-gap" style="gap:6px;">' + notes.done.map(function (q) { return chip(q, 'is-done'); }).join('') + '</div>'
+              : '') +
+            '<div class="field-label" style="margin-top:12px;">최근 채점</div>' +
+            notes.logs.slice(0, 5).map(function (l) {
+              return '<div class="log-line"><span class="muted">' + escapeHtml(localDate(new Date(l.at))) + '</span>' +
+                '<strong>' + l.correct + '/' + l.solved + ' 정답' + (l.pass ? ' · 패스 ' + l.pass : '') + '</strong></div>';
+            }).join('') +
+          '</section>';
+        }).join('');
+
+        return '<p class="muted" style="margin:2px 4px 10px;">틀리거나 패스한 문제가 채점할 때마다 쌓여요. ×2는 두 번 틀리거나 패스했다는 뜻이고, 정답을 본 뒤 고친 답은 기록하지 않아요.</p>' +
+          (cards || '<div class="card" style="text-align:center;padding:32px 16px;font-weight:700;">아직 채점 기록이 없어요.</div>');
+      }
+
+      /* TAB 4: SETTINGS & BACKUP */
       function renderSettingsTab() {
         var masked = state.apiKey
           ? state.apiKey.slice(0, 6) + '••••••••' + state.apiKey.slice(-4)
@@ -1487,8 +1748,10 @@
               '<button type="button" class="btn btn-primary flex-1" data-action="export-json-file">⬇️ JSON 파일 다운로드</button>' +
               '<button type="button" class="btn btn-rose flex-1" data-action="copy-json-text">📋 JSON 텍스트 복사 (1탭)</button>' +
             '</div>' +
-            '<label class="field-label" for="backup-readonly-text">백업 JSON 미리보기 (직접 선택·복사 가능)</label>' +
-            '<textarea id="backup-readonly-text" class="textarea json-box" readonly>' + escapeHtml(backupStr) + '</textarea>' +
+            '<details class="backup-details">' +
+              '<summary>백업 JSON 직접 보기 (⚠️ 모든 정답이 보여요)</summary>' +
+              '<textarea id="backup-readonly-text" class="textarea json-box" aria-label="백업 JSON" readonly>' + escapeHtml(backupStr) + '</textarea>' +
+            '</details>' +
           '</section>' +
 
           '<section class="card">' +
@@ -1529,29 +1792,12 @@
         if (!set) return;
         var items = getVisibleItems(set);
         var rows = [];
-        var solvedCount = 0;
-        var correctCount = 0;
-        var wrongCount = 0;
-        var passCount = 0;
 
         items.forEach(function (item) {
           var resp = state.responses[item.num] || { value: '', pass: false };
           var hasVal = String(resp.value || '').trim() !== '';
           if (!resp.pass && !hasVal) return;
-
-          if (resp.pass) {
-            passCount++;
-            rows.push({ num: item.num, status: 'PASS' });
-          } else {
-            solvedCount++;
-            if (normalizeAnswer(resp.value) === normalizeAnswer(item.answer)) {
-              correctCount++;
-              rows.push({ num: item.num, status: 'O' });
-            } else {
-              wrongCount++;
-              rows.push({ num: item.num, status: 'X' });
-            }
-          }
+          rows.push({ num: item.num, status: judge(item, resp.value, resp.pass) });
         });
 
         if (rows.length === 0) {
@@ -1559,22 +1805,72 @@
           return;
         }
 
-        var accuracy = solvedCount > 0 ? Math.round((correctCount / solvedCount) * 100) : 0;
+        logAttempt(set, rows);
+        clearGrade();
         state.graded = true;
-        state.revealedNums = {};
-        state.gradeResult = {
-          rows: rows,
-          solvedCount: solvedCount,
-          correctCount: correctCount,
-          wrongCount: wrongCount,
-          passCount: passCount,
-          accuracy: accuracy
-        };
+        state.gradeResult = buildGradeResult(rows);
+        if (!state.hideAnswersOnGrade) markMissesSeen();
 
         saveState();
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('채점 완료! 푼 ' + solvedCount + '문항 중 ' + correctCount + '개 정답 (' + accuracy + '%)');
+        var gr = state.gradeResult;
+        showToast('채점 완료! 푼 ' + gr.solvedCount + '문항 중 ' + gr.correctCount + '개 정답 (' + gr.accuracy + '%)');
+      }
+
+      function buildGradeResult(rows) {
+        var count = function (status) {
+          return rows.filter(function (r) { return r.status === status; }).length;
+        };
+        var correct = count('O');
+        var wrong = count('X');
+        var solved = correct + wrong;
+        return {
+          rows: rows,
+          solvedCount: solved,
+          correctCount: correct,
+          wrongCount: wrong,
+          passCount: count('PASS'),
+          accuracy: solved > 0 ? Math.round((correct / solved) * 100) : 0
+        };
+      }
+
+      /* Logs only answers that are new or changed since they were last logged. */
+      function logAttempt(set, rows) {
+        var fresh = [];
+        rows.forEach(function (r) {
+          var resp = state.responses[r.num];
+          var value = resp.pass ? '' : normalizeAnswer(resp.value);
+          var mark = resp.pass ? 'pass' : 'v:' + value;
+          if (state.seenNums[r.num] || state.loggedNums[r.num] === mark) return;
+          state.loggedNums[r.num] = mark;
+          fresh.push({ n: r.num, v: value, p: !!resp.pass });
+        });
+        if (fresh.length > 0) {
+          state.history.push({ at: new Date().toISOString(), setId: set.id, rows: fresh });
+        }
+      }
+
+      function markMissesSeen() {
+        if (!state.gradeResult) return;
+        state.gradeResult.rows.forEach(function (r) {
+          if (r.status !== 'O') state.seenNums[r.num] = true;
+        });
+      }
+
+      /* Drops one question's result once its answer changes. Returns true if there was one. */
+      function invalidateResult(num) {
+        if (!state.graded || !state.gradeResult) return false;
+        var rows = state.gradeResult.rows.filter(function (r) { return r.num !== num; });
+        if (rows.length === state.gradeResult.rows.length) return false;
+        delete state.revealedNums[num];
+        if (rows.length === 0) {
+          clearGrade();
+        } else {
+          state.gradeResult = buildGradeResult(rows);
+          state.editedAfterGrade = true;
+        }
+        return true;
       }
 
       function applyRestoredJson(jsonStr) {
@@ -1584,29 +1880,23 @@
             showToast('유효한 OMR 백업 JSON 형식이 아니에요.');
             return;
           }
-          state.sets = parsed.sets;
-          state.selectedSetId = parsed.sets[0].id;
-          if (Array.isArray(parsed.history)) state.history = parsed.history;
-          state.graded = false;
-          state.gradeResult = null;
+          var sets = sanitizeSets(parsed.sets);
+          if (sets.length === 0) {
+            showToast('백업에 쓸 수 있는 답지가 없어요.');
+            return;
+          }
+          state.sets = sets;
+          state.history = sanitizeHistory(parsed.history);
+          selectSet(sets[0].id);
           saveState();
           render();
-          showToast('백업 데이터(' + parsed.sets.length + '개 답지)를 복원했어요!');
+          showToast('백업 데이터(' + sets.length + '개 답지)를 복원했어요!');
         } catch (e) {
           showToast('JSON 문법 오류입니다. 전체 텍스트가 복사되었는지 확인해 주세요.');
         }
       }
 
-      function saveTextSet() {
-        var nameEl = document.getElementById('text-set-name');
-        var bodyEl = document.getElementById('text-set-body');
-        var name = (nameEl && nameEl.value.trim()) || ('빠른답지 ' + (state.sets.length + 1));
-        var raw = (bodyEl && bodyEl.value.trim()) || '';
-        if (!raw) {
-          showToast('답지 내용을 입력해 주세요.');
-          return;
-        }
-
+      function parseAnswerText(raw) {
         var items = [];
         var hasColon = /[:=]/.test(raw);
         if (hasColon) {
@@ -1639,21 +1929,38 @@
             }
           });
         }
+        return items;
+      }
+
+      function saveTextSet() {
+        var nameEl = document.getElementById('text-set-name');
+        var bodyEl = document.getElementById('text-set-body');
+        var name = (nameEl && nameEl.value.trim()) || ('빠른답지 ' + (state.sets.length + 1));
+        var raw = (bodyEl && bodyEl.value.trim()) || '';
+        if (!raw) {
+          showToast('답지 내용을 입력해 주세요.');
+          return;
+        }
+
+        var built = buildItems(parseAnswerText(raw));
+        var items = built.items;
 
         if (items.length === 0) {
           showToast('형식을 확인해 주세요. (예: 1:2 2:12 3:2)');
           return;
         }
 
-        items.sort(function (a, b) { return a.num - b.num; });
         var newSet = {
           id: 'set-' + Date.now(),
           name: name,
           items: items,
-          createdAt: new Date().toISOString().slice(0, 10)
+          dupNums: built.dupNums,
+          createdAt: localDate(new Date())
         };
         state.sets.unshift(newSet);
-        state.selectedSetId = newSet.id;
+        selectSet(newSet.id);
+        drafts['text-set-name'] = '';
+        drafts['text-set-body'] = '';
         unlockedSetId = null;
         saveState();
         showToast('총 ' + items.length + '문항 잠금 저장 완료!');
@@ -1685,6 +1992,7 @@
       }
 
       async function runAiExtract() {
+        if (aiBusy) return;
         if (!state.apiKey) {
           showToast('설정/백업 탭에서 Gemini API 키를 먼저 저장해 주세요.');
           state.activeTab = 'settings';
@@ -1698,9 +2006,9 @@
         }
 
         var nameEl = document.getElementById('ai-set-name');
-        var name = (nameEl && nameEl.value.trim()) || ('AI 추출 답지 ' + new Date().toISOString().slice(5, 10));
-        var btn = document.getElementById('ai-extract-btn');
-        if (btn) { btn.disabled = true; btn.textContent = '추출 중...'; }
+        var name = (nameEl && nameEl.value.trim()) || ('AI 추출 답지 ' + localDate(new Date()).slice(5));
+        aiBusy = true;
+        render();
 
         try {
           var parts = [{
@@ -1735,31 +2043,31 @@
           var parsed = JSON.parse(text);
           if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('추출된 문항이 없어요.');
 
-          var items = parsed.map(function (x) {
-            return {
-              num: parseInt(x.num, 10),
-              type: (x.type === 'mcq' || x.type === 'mc') ? 'mcq' : 'short',
-              answer: normalizeAnswer(x.answer)
-            };
-          }).filter(function (x) {
-            return !isNaN(x.num) && x.answer !== '';
-          }).sort(function (a, b) { return a.num - b.num; });
+          var built = buildItems(parsed);
+          var items = built.items;
+          if (items.length === 0) throw new Error('추출된 문항이 없어요.');
 
           var newSet = {
             id: 'set-' + Date.now(),
             name: name,
             items: items,
-            createdAt: new Date().toISOString().slice(0, 10)
+            dupNums: built.dupNums,
+            createdAt: localDate(new Date())
           };
           state.sets.unshift(newSet);
-          state.selectedSetId = newSet.id;
+          // If the user went back to marking while this ran, keep their sheet open.
+          if (state.activeTab !== 'grade') selectSet(newSet.id);
           pendingAiFiles = [];
+          drafts['ai-set-name'] = '';
           unlockedSetId = null;
           saveState();
-          showToast('총 ' + items.length + '문항 추출 완료 · 잠금 저장됨!');
+          var needsCheck = built.dupNums.length > 0 || getMissingNums(items).length > 0;
+          showToast(items[0].num + '~' + items[items.length - 1].num + '번, 총 ' + items.length + '문항 저장!' +
+            (needsCheck ? ' 답지함에서 빠지거나 겹친 번호를 확인해 주세요.' : ''));
         } catch (err) {
           showToast(err && err.message ? err.message : 'AI 추출에 실패했어요.');
         } finally {
+          aiBusy = false;
           render();
         }
       }
@@ -1817,6 +2125,18 @@
           return;
         }
 
+        if (action === 'download-icon') {
+          var size = Number(target.getAttribute('data-size'));
+          var iconLink = document.createElement('a');
+          iconLink.href = generatePwaIconDataUrl(size);
+          iconLink.download = 'icon-' + size + '.png';
+          document.body.appendChild(iconLink);
+          iconLink.click();
+          iconLink.remove();
+          showToast('icon-' + size + '.png 다운로드 시작!');
+          return;
+        }
+
         if (action === 'modal-cancel') { closeConfirm(false); return; }
         if (action === 'modal-ok') { closeConfirm(true); return; }
         if (action === 'run-grade') { runGrading(); return; }
@@ -1828,6 +2148,7 @@
           state.responses[q] = (cur.value === val && !cur.pass)
             ? { value: '', pass: false }
             : { value: val, pass: false };
+          invalidateResult(q);
           saveState();
           render();
           return;
@@ -1837,6 +2158,7 @@
           var pq = Number(target.getAttribute('data-q'));
           var pcur = state.responses[pq] || { value: '', pass: false };
           state.responses[pq] = { value: pcur.pass ? pcur.value : '', pass: !pcur.pass };
+          invalidateResult(pq);
           saveState();
           render();
           return;
@@ -1864,6 +2186,7 @@
         if (action === 'toggle-reveal') {
           var rq = Number(target.getAttribute('data-q'));
           state.revealedNums[rq] = !state.revealedNums[rq];
+          state.seenNums[rq] = true;
           saveState();
           render();
           return;
@@ -1872,9 +2195,7 @@
         if (action === 'set-range-all') {
           state.rangeMode = 'all';
           state.retryNums = [];
-          state.graded = false;
-          state.gradeResult = null;
-          state.revealedNums = {};
+          clearGrade();
           saveState();
           render();
           return;
@@ -1885,9 +2206,7 @@
           state.rangeStart = parseInt(target.getAttribute('data-start'), 10) || 1;
           state.rangeEnd = parseInt(target.getAttribute('data-end'), 10) || 12;
           state.retryNums = [];
-          state.graded = false;
-          state.gradeResult = null;
-          state.revealedNums = {};
+          clearGrade();
           saveState();
           render();
           return;
@@ -1900,9 +2219,7 @@
           state.rangeEnd = Math.max(1, parseInt(eEl && eEl.value, 10) || 12);
           state.rangeMode = 'range';
           state.retryNums = [];
-          state.graded = false;
-          state.gradeResult = null;
-          state.revealedNums = {};
+          clearGrade();
           saveState();
           render();
           showToast(state.rangeStart + '~' + state.rangeEnd + '번으로 적용했어요.');
@@ -1911,9 +2228,9 @@
 
         if (action === 'reset-omr') {
           state.responses = {};
-          state.graded = false;
-          state.gradeResult = null;
-          state.revealedNums = {};
+          state.loggedNums = {};
+          state.seenNums = {};
+          clearGrade();
           saveState();
           render();
           showToast('마킹을 초기화했어요.');
@@ -1928,10 +2245,12 @@
           if (targets.length === 0) return;
           state.rangeMode = 'retry';
           state.retryNums = targets;
-          targets.forEach(function (n) { delete state.responses[n]; });
-          state.graded = false;
-          state.gradeResult = null;
-          state.revealedNums = {};
+          targets.forEach(function (n) {
+            delete state.responses[n];
+            delete state.loggedNums[n];
+            delete state.seenNums[n];
+          });
+          clearGrade();
           saveState();
           render();
           showToast('틀린·패스 ' + targets.length + '문항만 모았어요!');
@@ -1946,14 +2265,7 @@
         if (action === 'save-text-set') { saveTextSet(); return; }
 
         if (action === 'use-set') {
-          state.selectedSetId = target.getAttribute('data-id');
-          state.rangeMode = 'all';
-          state.retryNums = [];
-          state.responses = {};
-          state.typeOverrides = {};
-          state.graded = false;
-          state.gradeResult = null;
-          state.revealedNums = {};
+          selectSet(target.getAttribute('data-id'));
           state.activeTab = 'grade';
           saveState();
           render();
@@ -1976,13 +2288,66 @@
 
         if (action === 'delete-set') {
           var did = target.getAttribute('data-id');
-          openConfirm('답지 삭제', '선택한 빠른답지 세트를 삭제할까요?', function () {
+          openConfirm('답지 삭제', '선택한 빠른답지 세트를 삭제할까요? 이 답지의 오답 기록도 함께 삭제돼요.', function () {
             state.sets = state.sets.filter(function (s) { return s.id !== did; });
+            state.history = state.history.filter(function (h) { return h.setId !== did; });
             if (state.selectedSetId === did) {
-              state.selectedSetId = state.sets[0] ? state.sets[0].id : null;
+              selectSet(state.sets[0] ? state.sets[0].id : null);
             }
             saveState();
             showToast('답지 세트를 삭제했어요.');
+            render();
+          });
+          return;
+        }
+
+        if (action === 'add-set-item') {
+          var aid = target.getAttribute('data-id');
+          var addSet = state.sets.find(function (x) { return x.id === aid; });
+          var addEl = document.getElementById('add-item-input');
+          var addRaw = addEl ? addEl.value.trim() : '';
+          var added = /[:=]/.test(addRaw) ? buildItems(parseAnswerText(addRaw)).items : [];
+          if (!addSet || added.length === 0) {
+            showToast('번호:정답 형식으로 입력해 주세요. (예: 12:3)');
+            return;
+          }
+          addSet.items = buildItems(added.concat(addSet.items)).items;
+          addSet.dupNums = (addSet.dupNums || []).filter(function (n) {
+            return !added.some(function (it) { return it.num === n; });
+          });
+          if (getSelectedSet() === addSet) {
+            added.forEach(function (it) {
+              invalidateResult(it.num);
+              delete state.typeOverrides[it.num];
+            });
+          }
+          saveState();
+          render();
+          showToast(formatNums(added.map(function (it) { return it.num; })) + '번을 저장했어요.');
+          return;
+        }
+
+        if (action === 'retry-notes') {
+          var nid = target.getAttribute('data-id');
+          var noteSet = state.sets.find(function (x) { return x.id === nid; });
+          if (!noteSet) return;
+          var openNums = computeNotes(noteSet).open.map(function (q) { return q.num; });
+          if (openNums.length === 0) return;
+          selectSet(nid);
+          state.rangeMode = 'retry';
+          state.retryNums = openNums;
+          state.activeTab = 'grade';
+          saveState();
+          render();
+          window.scrollTo({ top: 0 });
+          return;
+        }
+
+        if (action === 'clear-notes') {
+          var cid = target.getAttribute('data-id');
+          openConfirm('오답 기록 삭제', '이 답지의 채점 기록을 모두 삭제할까요? 답지는 그대로 남아요.', function () {
+            state.history = state.history.filter(function (h) { return h.setId !== cid; });
+            saveState();
             render();
           });
           return;
@@ -2045,18 +2410,12 @@
         if (!action) return;
 
         if (action === 'select-set') {
-          state.selectedSetId = target.value;
-          state.rangeMode = 'all';
-          state.retryNums = [];
-          state.responses = {};
-          state.typeOverrides = {};
-          state.graded = false;
-          state.gradeResult = null;
-          state.revealedNums = {};
+          selectSet(target.value);
           saveState();
           render();
         } else if (action === 'toggle-hide-ans') {
           state.hideAnswersOnGrade = !!target.checked;
+          if (!state.hideAnswersOnGrade) markMissesSeen();
           saveState();
           render();
         } else if (action === 'select-model') {
@@ -2068,7 +2427,16 @@
           var s = state.sets.find(function (x) { return x.id === sid; });
           var it = s && s.items.find(function (x) { return x.num === qn; });
           if (it) {
-            it.answer = normalizeAnswer(target.value);
+            var newAnswer = normalizeAnswer(target.value);
+            if (!newAnswer) {
+              target.value = it.answer;
+              showToast('빈 정답은 저장할 수 없어요.');
+              return;
+            }
+            if (newAnswer === it.answer) return;
+            it.answer = newAnswer;
+            if (!/^[1-5]$/.test(newAnswer)) it.type = 'short';
+            if (getSelectedSet() === s) invalidateResult(qn);
             saveState();
           }
         }
@@ -2076,9 +2444,21 @@
 
       function handleInput(e) {
         var target = e.target;
+        if (Object.prototype.hasOwnProperty.call(drafts, target.id)) {
+          drafts[target.id] = target.value;
+          return;
+        }
         if (target.getAttribute('data-action') === 'input-short') {
           var q = Number(target.getAttribute('data-q'));
           state.responses[q] = { value: target.value, pass: false };
+          // Patch the page instead of re-rendering, so the keyboard stays open.
+          if (invalidateResult(q)) {
+            var row = target.closest('.omr-row');
+            row.classList.remove('res-o', 'res-x', 'res-p');
+            row.querySelectorAll('.res-badge, .reveal-row').forEach(function (el) { el.remove(); });
+            var card = document.getElementById('summary-card');
+            if (card) card.outerHTML = renderSummary();
+          }
           saveState();
         }
       }
